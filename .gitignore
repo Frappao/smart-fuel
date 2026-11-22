@@ -41,6 +41,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# YouTube API credentials (kept in ~/.config/rifornio, never in the repo)
+youtube-client*.json
+youtube-token*.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
