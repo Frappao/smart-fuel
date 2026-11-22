@@ -370,6 +370,15 @@ export default async function Home() {
               Supporto
             </Link>
 
+            <a
+              className="font-medium text-zinc-400 underline decoration-zinc-700 underline-offset-4 hover:text-emerald-400"
+              href="https://www.youtube.com/@rifornio"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              YouTube
+            </a>
+
             <Link
               className="font-medium text-zinc-400 underline decoration-zinc-700 underline-offset-4 hover:text-emerald-400"
               href="/privacy"

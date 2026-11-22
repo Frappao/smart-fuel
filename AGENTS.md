@@ -95,9 +95,11 @@ backend secrets.
 - `mobile/src/` — Capacitor app (calculator, trip, navigation, footer).
 - `android/`, `ios/` — Capacitor native projects (focus is Android).
 - `supabase/` — `schema.sql` and `migrations/`.
-- `scripts/` — local MIMIT import and launchd installer.
+- `scripts/` — local MIMIT import, launchd installer, YouTube uploader
+  (`youtube-upload.ts`).
 - `docs/` — `google-play-release.md`, `vehicle-accounts.md`, `utm.md`
-  (campaign link convention and event list).
+  (campaign link convention and event list), `youtube.md` (channel and
+  upload script).
 - `reviews/` — local review notes (untracked).
 
 ## Pages
@@ -313,7 +315,13 @@ npm test                    # or: npx vitest run <file>
 npx eslint <changed-files>
 git diff --check
 npm run mobile:build | mobile:sync | mobile:open:android
+npm run youtube:auth        # one-time OAuth for the @rifornio channel
+npm run youtube:upload -- <video.mp4> [--meta file.json] [--dry-run]
 ```
+
+`youtube:upload` publishes to the real YouTube channel: run it only when
+Francesco asks, and use `--dry-run` to check metadata first. Credentials live
+in `~/.config/rifornio/` (never in the repo); see `docs/youtube.md`.
 
 Integration tests run only with env flags: `RUN_SUPABASE_INTEGRATION`,
 `RUN_GOOGLE_ROUTES_INTEGRATION`, `RUN_ROUTE_PROVIDERS_COMPARISON`,
