@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const cityName = formatCityFromSlug(cleanSlug)
 
   return {
-    title: `Prezzi Benzina e Gasolio a ${cityName} | Distributori Convenienti — Rifornio`,
+    title: `Prezzi benzina e gasolio oggi a ${cityName}`,
     description: `Prezzi aggiornati di benzina, diesel e GPL a ${cityName}. Confronta i distributori ed evita di sprecare carburante per raggiungere quello sbagliato.`,
     alternates: {
       canonical: `/prezzi-carburanti/${cleanSlug}`,

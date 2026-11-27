@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Quando conviene davvero un distributore più lontano? | Rifornio",
+  title: "Quando conviene davvero un distributore più lontano?",
   description:
     "Scopri come prezzo, distanza, importo del rifornimento e consumo dell'auto determinano se conviene raggiungere un distributore più lontano.",
   alternates: {

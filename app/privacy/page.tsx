@@ -4,7 +4,7 @@ import Link from "next/link";
 import CookiePreferencesButton from "@/components/analytics/CookiePreferencesButton";
 
 export const metadata: Metadata = {
-  title: "Privacy | Rifornio",
+  title: "Privacy",
   description:
     "Informazioni sul trattamento tecnico dei dati durante l'uso di Rifornio.",
   alternates: {

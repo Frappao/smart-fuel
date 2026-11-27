@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Supporto | Rifornio",
+  title: "Supporto",
   description:
     "Hai bisogno di aiuto con Rifornio? Consulta le informazioni di supporto o contattaci via email.",
   alternates: {
