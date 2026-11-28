@@ -4,7 +4,7 @@ import ConvenienceSimulatorSection from "../../components/3d/ConvenienceSimulato
 import FuelTankComparisonSection from "../../components/3d/FuelTankComparisonSection";
 
 export const metadata: Metadata = {
-  title: "Simulatore di Convenienza — Come funziona | Rifornio",
+  title: "Simulatore di Convenienza — Come funziona",
   description:
     "Simula e scopri come Rifornio calcola il distributore più conveniente considerando prezzo del carburante, deviazione stradale e consumo dell'auto.",
   alternates: {

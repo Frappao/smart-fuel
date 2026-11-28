@@ -28,6 +28,7 @@ import {
 
 import ChoiceGroup from '../ui/ChoiceGroup'
 import { useVehicleAccount } from '../account/VehicleAccount'
+import { useResultsMap } from '../map/ResultsMapContext'
 import { convertConsumption, toLitersPer100Km, type ConsumptionUnit } from '../../lib/vehicles/consumption'
 import {
   loadRefuelPreferences,
@@ -137,6 +138,13 @@ export default function RefuelForm({
     }
   }
 
+  // La mappa prezzi della homepage mostra lo stesso carburante e servizio.
+  const setFuelSelection = useResultsMap()?.setFuelSelection
+  useEffect(() => {
+    if (!hasRestoredPreferences) return
+    setFuelSelection?.({ fuelType, isSelf })
+  }, [hasRestoredPreferences, fuelType, isSelf, setFuelSelection])
+
   useEffect(() => {
     if (!hasRestoredPreferences) return
     saveRefuelPreferences({ fuelType, unit, consumption, isSelf, refuelAmount })
@@ -147,16 +155,23 @@ export default function RefuelForm({
   // fissa in basso finché il pulsante vero non entra nello schermo.
   const [isSubmitBelowFold, setIsSubmitBelowFold] = useState(false)
 
+  const formRef = useRef<HTMLFormElement>(null)
+
   useEffect(() => {
     const button = submitButtonRef.current
-    if (!button || typeof IntersectionObserver === 'undefined') return
+    const form = formRef.current
+    if (!button || !form || typeof IntersectionObserver === 'undefined') return
 
-    const observer = new IntersectionObserver(([entry]) => {
-      setIsSubmitBelowFold(
-        !entry.isIntersecting && entry.boundingClientRect.top > 0,
-      )
+    // Osserva anche il form: se era nascosto (homepage mobile, mappa a tutto
+    // schermo) e compare con il pulsante già sotto la piega, il pulsante da
+    // solo non cambierebbe stato e la copia fissa non apparirebbe.
+    const observer = new IntersectionObserver(() => {
+      const rect = button.getBoundingClientRect()
+      const isRendered = rect.width > 0 || rect.height > 0
+      setIsSubmitBelowFold(isRendered && rect.top >= window.innerHeight)
     })
     observer.observe(button)
+    observer.observe(form)
     return () => observer.disconnect()
   }, [])
 
@@ -245,6 +260,7 @@ export default function RefuelForm({
 
   return (
     <form
+      ref={formRef}
       className="flex w-full flex-col gap-5 sm:rounded-2xl sm:border sm:border-zinc-200 sm:bg-white sm:p-6 sm:shadow-xs sm:dark:border-zinc-800 sm:dark:bg-zinc-950"
       aria-busy={isLoading}
       noValidate

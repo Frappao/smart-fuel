@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Quanto incide il consumo dell'auto sulla convenienza? | Rifornio",
+  title: "Consumo auto (L/100 km): quanto incide sul rifornimento",
   description:
-    "Scopri come il consumo medio dell'auto incide sul carburante necessario per raggiungere un distributore e sulla convenienza stimata.",
+    "Cosa significa L/100 km, quanta benzina o gasolio consumi per raggiungere un distributore e quando il consumo dell'auto rende conveniente un benzinaio più lontano. Con un esempio numerico.",
   alternates: {
     canonical: "/guide/consumo-auto-convenienza",
   },

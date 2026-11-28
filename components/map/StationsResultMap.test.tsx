@@ -55,7 +55,7 @@ describe('HomepageRightColumn & StationsResultMap', () => {
       <ResultsMapProvider>
         <TestMapTrigger mode={mode} />
         <HomepageRightColumn
-          defaultGuide={
+          idleContent={
             <section aria-labelledby="homepage-guide-title">
               <h2 id="homepage-guide-title">
                 Il prezzo più basso non è sempre la scelta migliore
@@ -67,7 +67,7 @@ describe('HomepageRightColumn & StationsResultMap', () => {
     )
   }
 
-  it('keeps the guide for nearby results, whose map lives in the full-width results view', () => {
+  it('keeps the idle content for nearby results, whose map lives in the full-width results view', () => {
     renderColumn('nearby')
 
     fireEvent.click(screen.getByRole('button', { name: 'Simula risultati' }))
@@ -83,7 +83,7 @@ describe('HomepageRightColumn & StationsResultMap', () => {
       <ResultsMapProvider>
         <TestMapTrigger mode="trip" />
         <HomepageRightColumn
-          defaultGuide={
+          idleContent={
             <section aria-labelledby="homepage-guide-title">
               <h2 id="homepage-guide-title">
                 Il prezzo più basso non è sempre la scelta migliore

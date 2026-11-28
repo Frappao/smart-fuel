@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { POPULAR_CITIES } from '../../lib/cities/popularCities'
 
 export const metadata: Metadata = {
-  title: 'Prezzi Benzina, Diesel e GPL in Italia | Rifornio',
+  title: 'Prezzi Benzina, Diesel e GPL in Italia',
   description:
     'Consulta i prezzi dei carburanti aggiornati nelle principali città italiane. Confronta le medie locali e scopri il distributore più conveniente con Rifornio.',
   alternates: {

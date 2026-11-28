@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Il progetto | Rifornio",
+  title: "Il progetto",
   description:
     "Scopri perché nasce Rifornio, quali dati utilizza e quali criteri considera per confrontare i distributori di benzina.",
   alternates: {

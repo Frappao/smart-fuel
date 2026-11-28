@@ -1,18 +1,20 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   NAVIGATION_APP_STORAGE_KEY,
   resetNavigationAppCache,
 } from '../../components/navigation/useNavigationApp'
+import { ResultsMapProvider } from '../../components/map/ResultsMapContext'
 import { getMobileCurrentPosition } from './location/getMobileCurrentPosition'
 import MobileCalculator from './MobileCalculator'
 import { openStationNavigation } from './navigation/openStationNavigation'
 
 vi.mock('./location/getMobileCurrentPosition', () => ({
   getMobileCurrentPosition: vi.fn(),
+  hasMobileLocationPermission: vi.fn(),
 }))
 
 vi.mock('./navigation/openStationNavigation', () => ({
@@ -27,6 +29,13 @@ function arrangeResponse(body: unknown, ok = true, status = 200) {
     status,
     json: vi.fn().mockResolvedValue(body),
   } as unknown as Response)
+}
+
+/** L'app si apre sulla mappa: il bottone porta il calcolatore. */
+async function renderCalculator() {
+  render(<MobileCalculator />)
+  fireEvent.click(screen.getByRole('button', { name: 'Calcola dove conviene' }))
+  await waitFor(() => screen.getByRole('radio', { name: 'Benzina' }))
 }
 
 function submitForm({
@@ -72,9 +81,33 @@ describe('MobileCalculator', () => {
     vi.unstubAllGlobals()
   })
 
-  it('requests location only after submit and shows a loading state', () => {
+  it('opens on the full-screen price map without asking for the location', async () => {
+    render(
+      <ResultsMapProvider>
+        <MobileCalculator />
+      </ResultsMapProvider>,
+    )
+
+    expect(screen.getByRole('region', { name: 'Mappa dei prezzi dei distributori' })).toBeTruthy()
+    expect(screen.getByText('Benzina Self')).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'Benzina' })).toBeNull()
+    expect(getMobileCurrentPosition).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Calcola dove conviene' }))
+    await waitFor(() => screen.getByRole('radio', { name: 'Gasolio' }))
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Gasolio' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Servito' }))
+    expect(screen.getByText('Gasolio Servito')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mappa prezzi' }))
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'Gasolio' })).toBeNull())
+    expect(getMobileCurrentPosition).not.toHaveBeenCalled()
+  })
+
+  it('requests location only after submit and shows a loading state', async () => {
     vi.mocked(getMobileCurrentPosition).mockReturnValue(new Promise(() => {}))
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     expect(getMobileCurrentPosition).not.toHaveBeenCalled()
     expect(screen.queryByText(/Posizione di test/)).toBeNull()
@@ -95,7 +128,7 @@ describe('MobileCalculator', () => {
         rejectPosition = reject
       }),
     )
-    render(<MobileCalculator />)
+    await renderCalculator()
     const form = screen
       .getByRole('button', { name: 'Calcola convenienza' })
       .closest('form')!
@@ -215,7 +248,7 @@ describe('MobileCalculator', () => {
         { destinationIndex: 0, distanceMeters: 1_000, durationSeconds: 300 },
       ],
     })
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     submitForm({ fuelType: 'Gasolio', serviceMode: 'false' })
 
@@ -361,7 +394,7 @@ describe('MobileCalculator', () => {
         { destinationIndex: 0, distanceMeters: 1_000, durationSeconds: 300 },
       ],
     })
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     submitForm({ fuelType: 'Benzina', serviceMode: 'true' })
     expect(await screen.findByText('1. Benzina Station')).toBeTruthy()
@@ -381,7 +414,7 @@ describe('MobileCalculator', () => {
 
   it('shows a fuel-specific empty state without requesting routes', async () => {
     arrangeResponse({ stations: [] })
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     submitForm({ fuelType: 'GPL', serviceMode: 'false' })
 
@@ -411,7 +444,7 @@ describe('MobileCalculator', () => {
     vi.mocked(getMobileCurrentPosition).mockRejectedValueOnce(
       new Error(message),
     )
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     submitForm()
 
@@ -421,7 +454,7 @@ describe('MobileCalculator', () => {
 
   it('shows a controlled nearby error', async () => {
     arrangeResponse({ error: 'internal detail' }, false, 500)
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     submitForm()
 
@@ -450,7 +483,7 @@ describe('MobileCalculator', () => {
       ],
     })
     arrangeResponse({ error: 'internal detail' }, false, 502)
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     submitForm()
 
@@ -480,7 +513,7 @@ describe('MobileCalculator', () => {
       ],
     })
     arrangeResponse({ routes: [] })
-    render(<MobileCalculator />)
+    await renderCalculator()
 
     submitForm()
 
@@ -494,7 +527,7 @@ describe('MobileCalculator', () => {
 
   it('shows the rate-limit message for a nearby stations HTTP 429', async () => {
     arrangeResponse({ error: 'rate limit' }, false, 429)
-    render(<MobileCalculator />)
+    await renderCalculator()
     submitForm()
 
     expect((await screen.findByRole('alert')).textContent).toBe(
@@ -522,7 +555,7 @@ describe('MobileCalculator', () => {
       ],
     })
     arrangeResponse({ error: 'rate limit' }, false, 429)
-    render(<MobileCalculator />)
+    await renderCalculator()
     submitForm()
 
     expect((await screen.findByRole('alert')).textContent).toBe(

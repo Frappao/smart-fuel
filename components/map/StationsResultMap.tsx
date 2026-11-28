@@ -11,154 +11,22 @@ import { trackEvent } from '../../lib/analytics/trackEvent'
 import { formatStationLocation } from '../../lib/stations/formatStationText'
 import { useNavigationApp } from '../navigation/useNavigationApp'
 import type { RouteLineString } from '../../lib/maps/getMapboxDirections'
-
-interface MapLibreBoundsLike {
-  extend: (lngLat: [number, number]) => void
-}
-
-interface MapLibreMarkerLike {
-  setLngLat: (lngLat: [number, number]) => MapLibreMarkerLike
-  addTo: (map: MapLibreMapLike) => MapLibreMarkerLike
-  remove: () => void
-  getElement: () => HTMLElement
-}
-
-interface MapLibrePadding {
-  top: number
-  bottom: number
-  left: number
-  right: number
-}
-
-interface MapLibreGeoJsonSourceLike {
-  setData: (data: unknown) => void
-}
-
-interface MapLibreMapLike {
-  addControl: (control: unknown, position?: string) => void
-  fitBounds: (
-    bounds: MapLibreBoundsLike,
-    options?: {
-      padding?: number | MapLibrePadding
-      maxZoom?: number
-      duration?: number
-    },
-  ) => void
-  addSource: (id: string, source: unknown) => void
-  getSource: (id: string) => MapLibreGeoJsonSourceLike | undefined
-  addLayer: (layer: unknown) => void
-  getLayer: (id: string) => unknown
-  removeLayer: (id: string) => void
-  removeSource: (id: string) => void
-  flyTo: (options: {
-    center: [number, number]
-    zoom?: number
-    duration?: number
-  }) => void
-  on: (event: string, callback: () => void) => void
-  remove: () => void
-  resize: () => void
-}
-
-interface MapLibreGlobal {
-  Map: new (options: {
-    container: HTMLElement
-    style: string
-    center: [number, number]
-    zoom: number
-    attributionControl?: boolean | { compact?: boolean }
-    cooperativeGestures?: boolean
-    locale?: Record<string, string>
-  }) => MapLibreMapLike
-  NavigationControl: new (options?: {
-    showCompass?: boolean
-  }) => unknown
-  Marker: new (options?: {
-    element?: HTMLElement
-    anchor?: string
-  }) => MapLibreMarkerLike
-  LngLatBounds: new () => MapLibreBoundsLike
-}
-
-declare global {
-  interface Window {
-    maplibregl?: MapLibreGlobal
-  }
-}
-
-const MAPLIBRE_CSS_URL =
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'
-const MAPLIBRE_JS_URL =
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
-const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
-
-// Testi dell'interfaccia MapLibre in italiano (di default sono in inglese).
-const MAPLIBRE_LOCALE_IT: Record<string, string> = {
-  'AttributionControl.ToggleAttribution': 'Mostra o nascondi attribuzioni',
-  'AttributionControl.MapFeedback': 'Segnala un problema della mappa',
-  'CooperativeGesturesHandler.WindowsHelpText':
-    'Usa Ctrl + rotellina per ingrandire la mappa',
-  'CooperativeGesturesHandler.MacHelpText':
-    'Usa ⌘ + rotellina per ingrandire la mappa',
-  'CooperativeGesturesHandler.MobileHelpText':
-    'Usa due dita per spostare la mappa',
-  'Map.Title': 'Mappa',
-  'Marker.Title': 'Indicatore sulla mappa',
-  'NavigationControl.ResetBearing': 'Ripristina orientamento a nord',
-  'NavigationControl.ZoomIn': 'Ingrandisci',
-  'NavigationControl.ZoomOut': 'Riduci',
-  'Popup.Close': 'Chiudi',
-}
+import {
+  MAPLIBRE_LOCALE_IT,
+  OPENFREEMAP_STYLE_URL,
+  applyItalianLabels,
+  applyMarkerCollisions,
+  createMarkerHost,
+  loadMapLibre,
+  type MapLibreMapLike,
+  type MapLibreMarkerLike,
+  type MapLibrePadding,
+} from './maplibre'
 
 const fuelLitersFormatter = new Intl.NumberFormat('it-IT', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
-
-let mapLibreLoaderPromise: Promise<MapLibreGlobal | null> | null = null
-
-function loadMapLibre(): Promise<MapLibreGlobal | null> {
-  if (typeof window === 'undefined') {
-    return Promise.resolve(null)
-  }
-
-  if (window.maplibregl) {
-    return Promise.resolve(window.maplibregl)
-  }
-
-  if (mapLibreLoaderPromise) {
-    return mapLibreLoaderPromise
-  }
-
-  mapLibreLoaderPromise = new Promise((resolve) => {
-    if (!document.querySelector(`link[href="${MAPLIBRE_CSS_URL}"]`)) {
-      const link = document.createElement('link')
-      link.rel = 'stylesheet'
-      link.href = MAPLIBRE_CSS_URL
-      document.head.appendChild(link)
-    }
-
-    const existingScript = document.querySelector<HTMLScriptElement>(
-      `script[src="${MAPLIBRE_JS_URL}"]`,
-    )
-    if (existingScript) {
-      existingScript.addEventListener('load', () =>
-        resolve(window.maplibregl ?? null),
-      )
-      existingScript.addEventListener('error', () => resolve(null))
-      return
-    }
-
-    const script = document.createElement('script')
-    script.src = MAPLIBRE_JS_URL
-    script.async = true
-    script.onload = () => resolve(window.maplibregl ?? null)
-    script.onerror = () => resolve(null)
-    document.head.appendChild(script)
-  })
-
-  return mapLibreLoaderPromise
-}
 
 // Le fasce dipendono da quanti litri netti si perdono rispetto al primo
 // classificato, non dalla posizione: con distacchi minimi (pochi centesimi)
@@ -216,19 +84,10 @@ function getTierColors(
   }
 }
 
-function rectsOverlap(first: DOMRect, second: DOMRect, gap = 2): boolean {
-  return !(
-    first.right + gap <= second.left ||
-    second.right + gap <= first.left ||
-    first.bottom + gap <= second.top ||
-    second.bottom + gap <= first.top
-  )
-}
-
 // Quando due cartelli si sovrappongono, quello peggio classificato si riduce
 // a un piccolo bollino con il solo numero: il prezzo resta leggibile nel
 // cartello migliore e nella lista sotto la mappa.
-function applyMarkerCollisions(
+function applyRankedMarkerCollisions(
   stations: MapStationItem[],
   buttons: Map<number, HTMLButtonElement>,
   selectedStationId: number | null,
@@ -239,26 +98,11 @@ function applyMarkerCollisions(
     return first.rank - second.rank
   })
 
-  for (const station of ordered) {
-    buttons.get(station.id)?.removeAttribute('data-compact')
-  }
-
-  const placed: DOMRect[] = []
-
-  for (const station of ordered) {
-    const button = buttons.get(station.id)
-    if (!button) continue
-
-    const rect = button.getBoundingClientRect()
-    if (rect.width === 0 && rect.height === 0) continue
-
-    if (placed.some((other) => rectsOverlap(rect, other))) {
-      button.setAttribute('data-compact', 'true')
-      placed.push(button.getBoundingClientRect())
-    } else {
-      placed.push(rect)
-    }
-  }
+  applyMarkerCollisions(
+    ordered
+      .map((station) => buttons.get(station.id))
+      .filter((button): button is HTMLButtonElement => Boolean(button)),
+  )
 }
 
 const ROUTE_SOURCE_ID = 'rifornio-winner-route'
@@ -500,6 +344,7 @@ export function StationsResultMap({
 
           map.on('load', () => {
             if (!cancelled) {
+              applyItalianLabels(map)
               setVectorMapReady(true)
             }
           })
@@ -578,7 +423,7 @@ export function StationsResultMap({
             'cursor:pointer',
             'font-family:inherit',
             'line-height:1.1',
-            `z-index:${isWinner ? 30 : 20 - station.rank}`,
+            'transform-origin:50% 100%',
             `transform:${isWinner ? (isFocus ? 'scale(1.2)' : 'scale(1.06)') : isContextOnly ? 'scale(0.82)' : 'scale(1)'}`,
             isContextOnly ? 'opacity:0.6' : 'opacity:1',
             'transition:transform 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease',
@@ -627,8 +472,10 @@ export function StationsResultMap({
             })
           }
 
+          const host = createMarkerHost(btn)
+          host.style.zIndex = String(isWinner ? 30 : 20 - station.rank)
           const marker = new maplibregl.Marker({
-            element: btn,
+            element: host,
             anchor: 'bottom',
           })
             .setLngLat([station.longitude, station.latitude])
@@ -717,7 +564,7 @@ export function StationsResultMap({
 
   useEffect(() => {
     runCollisionsRef.current = () =>
-      applyMarkerCollisions(
+      applyRankedMarkerCollisions(
         data.stations,
         stationButtonsRef.current,
         activeStation?.id ?? null,
@@ -732,7 +579,12 @@ export function StationsResultMap({
       if (isFocus) continue
       const isSelected = station.id === activeStation?.id
       const isWinner = station.rank === 1
-      btn.style.zIndex = String(isWinner ? 30 : isSelected ? 28 : 20 - station.rank)
+      const host = btn.parentElement
+      if (host) {
+        host.style.zIndex = String(
+          isWinner ? 30 : isSelected ? 28 : 20 - station.rank,
+        )
+      }
       btn.style.transform = isSelected
         ? 'scale(1.16)'
         : isWinner
@@ -1045,45 +897,21 @@ export function StationsResultMap({
 }
 
 export function HomepageRightColumn({
-  defaultGuide,
+  idleContent,
 }: {
-  defaultGuide: ReactNode
+  /** Cosa mostra la colonna finché non c'è un calcolo lungo un percorso. */
+  idleContent: ReactNode
 }) {
   const resultsMap = useResultsMap()
-  const [showGuideOverride, setShowGuideOverride] = useState(false)
 
-  const hasMapResults = Boolean(
-    resultsMap?.mapData && resultsMap.mapData.stations.length > 0,
-  )
-
-  // Nella ricerca "vicino a me" la mappa vive nella vista risultati a tutta
-  // larghezza (FuelSmartCalculator): qui resta la guida.
+  // Nella ricerca "vicino a me" la mappa del risultato vive nella vista a
+  // tutta larghezza (FuelSmartCalculator): qui resta la mappa dei prezzi.
   if (
-    !hasMapResults ||
     !resultsMap?.mapData ||
+    resultsMap.mapData.stations.length === 0 ||
     resultsMap.mapData.mode === 'nearby'
   ) {
-    return <>{defaultGuide}</>
-  }
-
-  if (showGuideOverride) {
-    return (
-      <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
-        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 dark:border-emerald-800 dark:bg-emerald-950/40">
-          <span className="text-xs font-medium text-emerald-900 dark:text-emerald-200">
-            Mappa dei distributori pronta
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowGuideOverride(false)}
-            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-400 dark:text-emerald-950"
-          >
-            Torna alla mappa
-          </button>
-        </div>
-        {defaultGuide}
-      </div>
-    )
+    return <>{idleContent}</>
   }
 
   return (
@@ -1098,16 +926,9 @@ export function HomepageRightColumn({
         onSelectStation={resultsMap.setSelectedStationId}
       />
 
-      <div className="mt-3 flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-        <span>Classifica ordinata per litri netti reali</span>
-        <button
-          type="button"
-          onClick={() => setShowGuideOverride(true)}
-          className="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400"
-        >
-          Come calcoliamo la convenienza?
-        </button>
-      </div>
+      <p className="mt-3 border-t border-zinc-200 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+        Classifica ordinata per litri netti reali
+      </p>
     </section>
   )
 }
