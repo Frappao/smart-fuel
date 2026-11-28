@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react'
 
+import type { SupportedFuelType } from '../../lib/fuels/supportedFuelTypes'
+
 /** Contenitore a tutta larghezza della homepage per la vista risultati "vicino a me". */
 export const NEARBY_RESULTS_SLOT_ID = 'nearby-results-slot'
 
@@ -44,11 +46,19 @@ export interface ResultsMapData {
   stations: MapStationItem[]
 }
 
+/** Carburante e servizio scelti nel form: la mappa prezzi li segue. */
+export interface FuelSelection {
+  fuelType: SupportedFuelType
+  isSelf: boolean
+}
+
 interface ResultsMapContextValue {
   mapData: ResultsMapData | null
   setMapData: (data: ResultsMapData | null) => void
   selectedStationId: number | null
   setSelectedStationId: (stationId: number | null) => void
+  fuelSelection: FuelSelection
+  setFuelSelection: (selection: FuelSelection) => void
 }
 
 const ResultsMapContext = createContext<ResultsMapContextValue | null>(null)
@@ -63,6 +73,19 @@ export function ResultsMapProvider({ children }: { children: ReactNode }) {
     null,
   )
 
+  const [fuelSelection, setFuelSelectionState] = useState<FuelSelection>({
+    fuelType: 'Benzina',
+    isSelf: true,
+  })
+
+  const setFuelSelection = useCallback((next: FuelSelection) => {
+    setFuelSelectionState((current) =>
+      current.fuelType === next.fuelType && current.isSelf === next.isSelf
+        ? current
+        : next,
+    )
+  }, [])
+
   const setMapData = useCallback((nextData: ResultsMapData | null) => {
     setMapDataState(nextData)
     setSelectedStationId(nextData?.stations[0]?.id ?? null)
@@ -74,8 +97,10 @@ export function ResultsMapProvider({ children }: { children: ReactNode }) {
       setMapData,
       selectedStationId,
       setSelectedStationId,
+      fuelSelection,
+      setFuelSelection,
     }),
-    [mapData, setMapData, selectedStationId],
+    [mapData, setMapData, selectedStationId, fuelSelection, setFuelSelection],
   )
 
   return (

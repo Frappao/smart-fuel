@@ -105,7 +105,7 @@ Scarica Rifornio e scopri subito quale distributore ti fa risparmiare davvero!
 - **Offri agli utenti un modo per richiedere l'eliminazione dei dati?** `Non applicabile / L'app non crea account server-side né conserva cronologia delle posizioni associata all'identità dell'utente`
 - **Tipi di dati selezionati:**
   - **Posizione → Posizione approssimativa** e **Posizione precisa**:
-    - Raccolti: `Sì` (Elaborati in modo effimero per calcolare i distributori vicini quando l'utente avvia la ricerca)
+    - Raccolti: `Sì` (Elaborati in modo effimero per calcolare i distributori vicini quando l'utente avvia la ricerca o tocca "La mia posizione" sulla mappa prezzi; se il permesso è già concesso, la mappa si centra una volta all'apertura)
     - Condivisi: `Sì` (Per il calcolo del routing stradale verso i distributori candidati)
     - I dati sono obbligatori o facoltativi? `Facoltativi` (L'utente può anche inserire un indirizzo di partenza manuale nella modalità Lungo il percorso)
     - Scopo: `Funzionalità dell'app`

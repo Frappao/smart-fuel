@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 
 import RefuelForm, {
   type RefuelCalculationInput,
@@ -14,10 +15,13 @@ import {
   selectNearbyCandidates,
   type RankedStationResult,
 } from '../../lib/calculation/rankNearbyStations'
+import { useMapCalculatorStage } from '../../components/home/useMapCalculatorStage'
+import { useResultsMap } from '../../components/map/ResultsMapContext'
 import { SUPPORTED_FUEL_TYPE_LABELS } from '../../lib/fuels/supportedFuelTypes'
 import { RIFORNIO_API_BASE_URL } from './config'
 import { getMobileCurrentPosition } from './location/getMobileCurrentPosition'
 import MobileFooter from './MobileFooter'
+import MobilePriceMap from './MobilePriceMap'
 import MobileSearchMode from './MobileSearchMode'
 import MobileTripCalculator from './MobileTripCalculator'
 import MobileNavigationAppPicker from './navigation/MobileNavigationAppPicker'
@@ -49,6 +53,9 @@ const noValidRoutesMessage =
   'Ho trovato dei distributori, ma non posso confrontarli perché le distanze stradali non sono disponibili.'
 const navigationErrorMessage =
   'Non riesco ad aprire il navigatore. Riprova.'
+
+// Quanto il pannello in basso copre la mappa (bordo arrotondato).
+const SHEET_OVERLAP_PX = 28
 
 function getNoCandidatesMessage({
   fuelType,
@@ -139,6 +146,21 @@ export default function MobileCalculator() {
   const [emptyState, setEmptyState] = useState<string | null>(null)
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const navigation = useMobileNavigationApp()
+  // Carburante e servizio del form (RefuelForm li pubblica nel contesto).
+  const fuelSelection = useResultsMap()?.fuelSelection ?? {
+    fuelType: 'Benzina',
+    isSelf: true,
+  }
+  // Si apre sulla mappa a tutto schermo; il bottone porta il calcolatore.
+  const stage = useMapCalculatorStage()
+
+  // Ogni vista parte dall'alto.
+  useEffect(() => {
+    if (stage.phase === 'map' || stage.phase === 'calculator') {
+      window.scrollTo({ top: 0 })
+    }
+  }, [stage.phase])
+
   const winnerAdvantageLiters =
     results.length >= 2
       ? results[0].netFuelLiters - results[1].netFuelLiters
@@ -242,19 +264,76 @@ export default function MobileCalculator() {
   }
 
   return (
-    <main className="mobile-shell">
-      <header className="mobile-header">
-        <p className="eyebrow">Rifornio Mobile</p>
-        <h1>Trova il rifornimento più conveniente</h1>
-        <p>
-          Confronta prezzo, distanza stradale e consumo della tua auto.
-        </p>
-      </header>
-      <MobileSearchMode mode="nearby" onChange={setSearchMode} />
+    <main className={stage.mode === 'map' ? 'mobile-shell mobile-shell--map' : 'mobile-shell'}>
+      <motion.section
+        aria-label="Mappa dei prezzi dei distributori"
+        className="mobile-stage"
+        hidden={stage.mode !== 'map'}
+        initial={false}
+        {...stage.mapMotion}
+      >
+        <MobilePriceMap
+          fuelSelection={fuelSelection}
+          onOpenCalculator={stage.openCalculator}
+          bottomInset={SHEET_OVERLAP_PX}
+        />
+        <div className="mobile-stage__sheet" style={{ marginTop: -SHEET_OVERLAP_PX }}>
+          <span aria-hidden="true" className="mobile-stage__handle" />
+          <p className="mobile-stage__title">Fai rifornimento dove conviene davvero.</p>
+          <p className="mobile-stage__text">
+            Qui vedi i prezzi. Per sapere dove ti restano più litri conta anche
+            la strada: calcolalo in pochi secondi.
+          </p>
+          <button
+            type="button"
+            className="mobile-stage__cta"
+            onClick={stage.openCalculator}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4.5 17a8.5 8.5 0 1 1 15 0" />
+              <path d="m12 13 4-4.5" />
+              <circle cx="12" cy="13" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+            Calcola dove conviene
+          </button>
+        </div>
+      </motion.section>
 
-      <section className="calculator-form" aria-label="Dati del rifornimento">
-        <RefuelForm onCalculate={handleCalculate} isLoading={isLoading} />
-      </section>
+      <motion.div
+        className="mobile-stage__calculator"
+        hidden={stage.mode !== 'calculator'}
+        variants={stage.calculatorVariants}
+        initial={false}
+        animate={stage.phase === 'calculator' ? 'shown' : 'hidden'}
+        onAnimationComplete={stage.onCalculatorAnimationComplete}
+      >
+        <motion.div variants={stage.itemVariants}>
+          <button type="button" className="mobile-stage__back" onClick={stage.openMap}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z" />
+              <path d="M9 4v13M15 6.5v13" />
+            </svg>
+            Mappa prezzi
+          </button>
+        </motion.div>
+        <motion.header variants={stage.itemVariants} className="mobile-header">
+          <p className="eyebrow">Rifornio Mobile</p>
+          <h1>Trova il rifornimento più conveniente</h1>
+          <p>
+            Confronta prezzo, distanza stradale e consumo della tua auto.
+          </p>
+        </motion.header>
+        <motion.div variants={stage.itemVariants}>
+          <MobileSearchMode mode="nearby" onChange={setSearchMode} />
+        </motion.div>
+
+        <motion.section
+          variants={stage.itemVariants}
+          className="calculator-form"
+          aria-label="Dati del rifornimento"
+        >
+          <RefuelForm onCalculate={handleCalculate} isLoading={isLoading} />
+        </motion.section>
 
       {isLoading ? (
         <p className="status-message" aria-live="polite">
@@ -296,6 +375,7 @@ export default function MobileCalculator() {
           </ol>
         </section>
       ) : null}
+      </motion.div>
       <MobileFooter />
     </main>
   )

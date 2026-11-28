@@ -108,3 +108,16 @@ export async function getMobileCurrentPosition(): Promise<MobilePosition> {
     throw toMobileLocationError(error)
   }
 }
+
+/**
+ * Permesso della posizione già concesso? Controlla soltanto, senza mostrare
+ * la richiesta di sistema: serve a centrare la mappa prezzi all'apertura
+ * solo per chi ha già dato il consenso.
+ */
+export async function hasMobileLocationPermission(): Promise<boolean> {
+  try {
+    return hasLocationPermission(await Geolocation.checkPermissions())
+  } catch {
+    return false
+  }
+}

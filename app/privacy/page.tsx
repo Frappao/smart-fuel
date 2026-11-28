@@ -71,10 +71,20 @@ export default function PrivacyPage() {
 
           <p>
             La posizione viene richiesta soltanto quando avvii un calcolo che
-            usa la posizione attuale. Il browser o il sistema operativo mostra
-            la propria richiesta di permesso e puoi negarla o gestirla dalle
-            impostazioni del dispositivo. Per pianificare un altro viaggio puoi
-            invece cercare e selezionare manualmente la partenza.
+            usa la posizione attuale oppure quando tocchi “La mia posizione”
+            sulla mappa dei prezzi del sito o dell&apos;app. Il browser o il sistema
+            operativo mostra la propria richiesta di permesso e puoi negarla o
+            gestirla dalle impostazioni del dispositivo. Per pianificare un
+            altro viaggio puoi invece cercare e selezionare manualmente la
+            partenza.
+          </p>
+
+          <p>
+            Se hai già concesso il permesso al sito o all&apos;app, la mappa dei
+            prezzi si centra sulla tua posizione quando la apri, senza una
+            nuova richiesta. Per mostrare i prezzi, il centro dell&apos;area che
+            stai guardando sulla mappa viene inviato all&apos;API di Rifornio,
+            come avviene per la ricerca dei distributori vicini.
           </p>
 
           <p>
@@ -117,6 +127,15 @@ export default function PrivacyPage() {
               ottenere il percorso e calcolare le distanze stradali dei
               distributori candidati. Le richieste vengono effettuate dal
               server di Rifornio.
+            </li>
+            <li>
+              OpenFreeMap (tessere della mappa, dati OpenStreetMap) e unpkg
+              (libreria MapLibre GL), per disegnare le mappe. Questi file vengono
+              scaricati direttamente dal tuo browser o dall&apos;app, che quindi comunica a
+              questi servizi il proprio indirizzo IP, come per qualsiasi
+              risorsa web. Le richieste delle tessere indicano l&apos;area mostrata
+              sulla mappa, che può essere quella intorno a te; le coordinate GPS
+              non vengono inviate a questi servizi.
             </li>
           </ul>
           <p>

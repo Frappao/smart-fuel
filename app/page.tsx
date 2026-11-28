@@ -2,6 +2,9 @@ import Link from "next/link";
 import FuelSearchCalculator from "../components/calculation/FuelSearchCalculator";
 import { NEARBY_RESULTS_SLOT_ID, ResultsMapProvider } from "../components/map/ResultsMapContext";
 import { HomepageRightColumn } from "../components/map/StationsResultMap";
+import { PriceExploreMapCard } from "../components/map/PriceExploreMapCard";
+import HomeMobileStage from "../components/home/HomeMobileStage";
+import { CALCULATOR_ANCHOR_ID } from "../components/map/priceMapAnchors";
 import CookiePreferencesButton from "../components/analytics/CookiePreferencesButton";
 import { AppBetaButton, AppBetaProvider } from "../components/mobile-promo/AppBetaModal";
 import SharedStationBanner from "../components/share/SharedStationBanner";
@@ -87,50 +90,68 @@ export default async function Home() {
           tabIndex={0}
           className="min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
-          <div className="flex w-full flex-col gap-5 sm:gap-8">
-            <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div className="space-y-2.5 sm:space-y-4 max-w-xl">
-                <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 shadow-xs">
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Calcolo basato su litri netti e consumo reale</span>
-                </div>
-                <h1 className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl text-zinc-50">
-                  Fai rifornimento{" "}
-                  <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent">
-                    dove conviene davvero.
-                  </span>
-                </h1>
-                <p className="text-sm leading-6 text-zinc-400 sm:hidden">
-                  Prezzo, strada e consumo: vince il distributore che ti lascia più litri.
+          <HomeMobileStage
+            sheet={
+              <div className="space-y-1.5">
+                <p className="text-xl leading-tight font-extrabold tracking-tight text-balance text-zinc-50">
+                  Fai rifornimento dove conviene davvero.
                 </p>
-                <p className="hidden sm:block text-base leading-7 text-zinc-400">
-                  Trova il distributore più conveniente confrontando prezzo al litro,
-                  distanza stradale effettiva e carburante consumato per il viaggio.
+                <p className="text-sm leading-6 text-zinc-400">
+                  Qui vedi i prezzi. Per sapere dove ti restano più litri conta
+                  anche la strada: calcolalo in pochi secondi.
                 </p>
                 <PriceUpdateNotice latestCommunicatedAt={latestPriceUpdate} />
               </div>
+            }
+            hero={
+              <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                <div className="space-y-2.5 sm:space-y-4 max-w-xl">
+                  <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 shadow-xs">
+                    <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Calcolo basato su litri netti e consumo reale</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl lg:text-5xl text-zinc-50">
+                    Fai rifornimento{" "}
+                    <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 bg-clip-text text-transparent">
+                      dove conviene davvero.
+                    </span>
+                  </h1>
+                  <p className="text-sm leading-6 text-zinc-400 sm:hidden">
+                    Prezzo, strada e consumo: vince il distributore che ti lascia più litri.
+                  </p>
+                  <p className="hidden sm:block text-base leading-7 text-zinc-400">
+                    Trova il distributore più conveniente confrontando prezzo al litro,
+                    distanza stradale effettiva e carburante consumato per il viaggio.
+                  </p>
+                  <PriceUpdateNotice latestCommunicatedAt={latestPriceUpdate} />
+                </div>
 
-              <div className="hidden sm:flex shrink-0">
-                <HeroBrandBadge />
-              </div>
-            </header>
-            <SharedStationBanner />
-            <FuelSearchCalculator />
-            <RegistrationPrompt />
-          </div>
+                <div className="hidden sm:flex shrink-0">
+                  <HeroBrandBadge />
+                </div>
+              </header>
+            }
+            calculator={
+              <>
+                <SharedStationBanner />
+                <div id={CALCULATOR_ANCHOR_ID} className="scroll-mt-24">
+                  <FuelSearchCalculator />
+                </div>
+                <RegistrationPrompt />
+              </>
+            }
+          />
         </div>
 
         {/* Vista risultati "vicino a me" a tutta larghezza (mappa + vincente),
             riempita da FuelSmartCalculator; vuota finché non c'è un calcolo. */}
         <div id={NEARBY_RESULTS_SLOT_ID} className="min-w-0 empty:hidden lg:col-span-2" />
 
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:self-stretch">
-        <HomepageRightColumn
-          defaultGuide={
+        {/* Guida: sotto calcolatore e risultati, nella colonna sinistra su desktop. */}
             <section
               aria-labelledby="homepage-guide-title"
               tabIndex={0}
-              className="min-w-0 space-y-4 rounded-3xl border border-zinc-800/80 bg-zinc-900/50 lg:backdrop-blur-xl p-5 sm:p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 shadow-2xl lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-y-contain"
+              className="min-w-0 space-y-4 rounded-3xl lg:col-start-1 border border-zinc-800/80 bg-zinc-900/50 p-5 sm:p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             >
           <div className="space-y-2.5">
             <p className="text-xs font-bold tracking-wider uppercase text-emerald-400">
@@ -290,8 +311,9 @@ export default async function Home() {
             </Link>
           </nav>
             </section>
-          }
-        />
+
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:self-stretch">
+        <HomepageRightColumn idleContent={<PriceExploreMapCard />} />
         </div>
       </main>
 
