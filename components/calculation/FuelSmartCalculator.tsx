@@ -91,6 +91,8 @@ function compareRankedResults(
   )
 }
 
+// communicated_at contiene l'orario MIMIT (ora italiana) salvato senza fuso:
+// lo formattiamo in UTC per mostrare esattamente l'orario comunicato.
 const priceCommunicatedAtFormatter = new Intl.DateTimeFormat('it-IT', {
   day: '2-digit',
   month: '2-digit',
@@ -98,7 +100,7 @@ const priceCommunicatedAtFormatter = new Intl.DateTimeFormat('it-IT', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
-  timeZone: 'Europe/Rome',
+  timeZone: 'UTC',
 })
 
 const searchErrorMessage =

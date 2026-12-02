@@ -45,13 +45,15 @@ const STATIONS_PER_REQUEST = 100
 const MAX_CACHED_STATIONS = 500
 const REFRESH_DEBOUNCE_MS = 300
 
+// communicated_at contiene l'orario MIMIT (ora italiana) salvato senza fuso:
+// lo formattiamo in UTC per mostrare esattamente l'orario comunicato.
 const priceDateFormatter = new Intl.DateTimeFormat('it-IT', {
   day: '2-digit',
   month: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
-  timeZone: 'Europe/Rome',
+  timeZone: 'UTC',
 })
 
 export interface PricedStation extends NearbyStation {

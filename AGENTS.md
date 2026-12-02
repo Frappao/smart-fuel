@@ -99,7 +99,8 @@ backend secrets.
   (`youtube-upload.ts`).
 - `docs/` — `google-play-release.md`, `vehicle-accounts.md`, `utm.md`
   (campaign link convention and event list), `youtube.md` (channel and
-  upload script).
+  upload script), `prezzi-live.md` (study: live MIMIT prices API, reachability
+  and plan; not implemented).
 - `reviews/` — local review notes (untracked).
 
 ## Pages
@@ -165,6 +166,15 @@ timeout, 3 retries), parse, import stations then prices in batches, upsert,
 remove obsolete rows only after a successful import. Do not rebuild it without
 a verified bug. Never edit fuel prices in the database by hand.
 
+Prices are written through `public.upsert_fuel_prices_if_newer(p_rows)`: a
+row's price changes only if its `communicated_at` is not older than the stored
+one (the CSV is the previous day's extract and must not overwrite later
+prices, e.g. live ones, see `docs/prezzi-live.md`); `updated_at` is always
+bumped. The cleanup deletes rows not touched by the import, except those
+communicated after the newest date in the file. `communicated_at` holds the
+MIMIT Italian wall-clock time stored as UTC (no time zone): format it with
+`timeZone: 'UTC'`, never `Europe/Rome`.
+
 Two import paths, both recorded in `public.import_runs`:
 
 1. **Vercel Cron** — `GET /api/cron/import-mimit`, schedule `0 8 * * *` (UTC),
@@ -215,6 +225,7 @@ copy.
 | `202611080001_import_runs.sql` | applied |
 | `202611100001_city_fuel_price_daily.sql` | applied |
 | `202611110001_mimit_csv_relay.sql` | applied (2026-11-11) |
+| `202611290001_upsert_fuel_prices_if_newer.sql` | applied (2026-11-29) |
 
 Migrations are applied manually (Supabase SQL Editor, in chronological order)
 or with a linked Supabase CLI. Agents must not apply migrations or write to the

@@ -19,6 +19,7 @@ const fuelPricesResult = {
   totalParsed: 5_000,
   totalImported: 4_900,
   totalSkipped: 100,
+  totalKeptNewer: 0,
 }
 
 describe('importMimitData', () => {

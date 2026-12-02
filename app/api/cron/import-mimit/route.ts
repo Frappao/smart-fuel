@@ -43,7 +43,8 @@ export async function GET(request: Request): Promise<Response> {
     console.info(
       `[mimit] import completato in ${finishedAt.getTime() - startedAt.getTime()} ms: ` +
         `${result.stations.totalImported} impianti, ${result.fuelPrices.totalImported} prezzi, ` +
-        `${result.fuelPrices.totalSkipped} prezzi scartati`,
+        `${result.fuelPrices.totalSkipped} prezzi scartati, ` +
+        `${result.fuelPrices.totalKeptNewer} già più recenti`,
     )
 
     const citySnapshotRows = await snapshotCityPrices()

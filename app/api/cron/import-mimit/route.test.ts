@@ -82,6 +82,7 @@ describe('GET /api/cron/import-mimit', () => {
         totalParsed: 93108,
         totalImported: 93108,
         totalSkipped: 0,
+        totalKeptNewer: 0,
       },
     })
 
@@ -104,6 +105,7 @@ describe('GET /api/cron/import-mimit', () => {
         totalParsed: 93108,
         totalImported: 93108,
         totalSkipped: 0,
+        totalKeptNewer: 0,
       },
     })
     expect(mockedImportMimitData).toHaveBeenCalledOnce()
@@ -113,7 +115,7 @@ describe('GET /api/cron/import-mimit', () => {
     process.env.CRON_SECRET = 'test-secret'
     mockedImportMimitData.mockResolvedValue({
       stations: { totalParsed: 10, totalImported: 10 },
-      fuelPrices: { totalParsed: 30, totalImported: 28, totalSkipped: 2 },
+      fuelPrices: { totalParsed: 30, totalImported: 28, totalSkipped: 2, totalKeptNewer: 0 },
     })
 
     await GET(
@@ -136,7 +138,7 @@ describe('GET /api/cron/import-mimit', () => {
     process.env.CRON_SECRET = 'test-secret'
     mockedImportMimitData.mockResolvedValue({
       stations: { totalParsed: 10, totalImported: 10 },
-      fuelPrices: { totalParsed: 30, totalImported: 30, totalSkipped: 0 },
+      fuelPrices: { totalParsed: 30, totalImported: 30, totalSkipped: 0, totalKeptNewer: 0 },
     })
     mockedSnapshotCityPrices.mockResolvedValue(381)
 
@@ -154,7 +156,7 @@ describe('GET /api/cron/import-mimit', () => {
     process.env.CRON_SECRET = 'test-secret'
     mockedImportMimitData.mockResolvedValue({
       stations: { totalParsed: 10, totalImported: 10 },
-      fuelPrices: { totalParsed: 30, totalImported: 30, totalSkipped: 0 },
+      fuelPrices: { totalParsed: 30, totalImported: 30, totalSkipped: 0, totalKeptNewer: 0 },
     })
     mockedSnapshotCityPrices.mockResolvedValue(null)
 

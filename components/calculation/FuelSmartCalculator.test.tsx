@@ -167,7 +167,7 @@ describe('FuelSmartCalculator', () => {
           longitude: 9.18,
           distanceMeters: 14_000,
           fuelPrice: 1.6,
-          communicatedAt: '2026-08-18T06:42:00.000Z',
+          communicatedAt: '2026-08-18T08:42:00+00:00',
         },
         {
           id: 2,
