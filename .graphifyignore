@@ -1,0 +1,5 @@
+# Cartelle escluse dalla mappa di graphify (graphify-out/graph.html)
+.claude/
+reviews/
+package-lock.json
+lib/cities/municipalities.generated.json

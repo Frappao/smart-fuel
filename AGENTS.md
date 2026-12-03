@@ -443,6 +443,7 @@ npm run youtube:auth        # one-time OAuth for the @rifornio channel
 npm run youtube:upload -- <video.mp4> [--meta file.json] [--dry-run]
 npm run cities:generate     # regenerate the municipality catalog (read only)
 npm run import:mimit:live   # live MIMIT prices (writes; MIMIT_LIVE_DRY_RUN=1 to only read)
+graphify update .           # refresh the code map in graphify-out/ (local CLI on the Mac, AST only; see CLAUDE.md)
 ```
 
 `youtube:upload` publishes to the real YouTube channel: run it only when

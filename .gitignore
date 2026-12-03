@@ -48,3 +48,6 @@ youtube-token*.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# graphify (mappa del codice, rigenerabile con: graphify extract . --code-only)
+graphify-out/
