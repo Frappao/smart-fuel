@@ -6,6 +6,9 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://rifornio.it/sitemap.xml",
+    sitemap: [
+      "https://rifornio.it/sitemap.xml",
+      "https://rifornio.it/prezzi-carburanti/sitemap.xml",
+    ],
   };
 }

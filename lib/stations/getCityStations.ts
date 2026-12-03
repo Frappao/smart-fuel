@@ -2,6 +2,9 @@ import 'server-only'
 
 import type { SupportedFuelType } from '../fuels/supportedFuelTypes'
 import { createSupabaseServerClient } from '../supabase/server'
+import { summarizeFuelPrices, type FuelStats } from './fuelStats'
+
+export type { FuelStatSummary } from './fuelStats'
 
 export interface CityStationPrice {
   fuelType: SupportedFuelType | string
@@ -23,22 +26,11 @@ export interface CityStation {
   prices: CityStationPrice[]
 }
 
-export interface FuelStatSummary {
-  min: number
-  avg: number
-  max: number
-  stationCount: number
-}
-
 export interface CityFuelData {
   cityName: string
   province: string | null
   stations: CityStation[]
-  stats: {
-    benzinaSelf?: FuelStatSummary
-    gasolioSelf?: FuelStatSummary
-    gpl?: FuelStatSummary
-  }
+  stats: FuelStats
 }
 
 interface RawFuelPriceRow {
@@ -61,21 +53,33 @@ interface RawStationRow {
   fuel_prices: RawFuelPriceRow[] | null
 }
 
-function calculateStat(prices: number[]): FuelStatSummary | undefined {
-  if (prices.length === 0) return undefined
-  const min = Math.min(...prices)
-  const max = Math.max(...prices)
-  const sum = prices.reduce((acc, curr) => acc + curr, 0)
-  const avg = Math.round((sum / prices.length) * 1000) / 1000
-  return { min, max, avg, stationCount: prices.length }
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
 }
 
-export async function getCityStations(cityName: string): Promise<CityFuelData> {
-  const normalizedCity = decodeURIComponent(cityName).replace(/[\[\]]/g, '').trim()
+/** `ilike` senza caratteri jolly: confronto esatto a meno delle maiuscole. */
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
+
+/** Impianti letti per comune: Roma, il comune più grande, ne ha circa 950. */
+const MAX_CITY_STATIONS = 1000
+
+/**
+ * Impianti e statistiche di prezzo di un comune.
+ * `cityName` è il nome come nei dati MIMIT (confronto senza maiuscole/minuscole),
+ * `province` la sigla: con la provincia la query non mescola comuni omonimi.
+ */
+export async function getCityStations(cityName: string, province?: string): Promise<CityFuelData> {
+  const normalizedCity = safeDecode(cityName).replace(/[\[\]]/g, '').trim()
 
   try {
     const supabase = createSupabaseServerClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('stations')
       .select(`
         id,
@@ -94,8 +98,11 @@ export async function getCityStations(cityName: string): Promise<CityFuelData> {
           communicated_at
         )
       `)
-      .ilike('city', normalizedCity)
-      .limit(60)
+      .ilike('city', escapeLikePattern(normalizedCity))
+
+    if (province) query = query.eq('province', province)
+
+    const { data, error } = await query.order('id', { ascending: true }).limit(MAX_CITY_STATIONS)
 
     if (error) {
       throw new Error(`Failed to load stations for ${normalizedCity}: ${error.message}`)
@@ -125,35 +132,15 @@ export async function getCityStations(cityName: string): Promise<CityFuelData> {
       }
     })
 
-    const benzinaPrices: number[] = []
-    const gasolioPrices: number[] = []
-    const gplPrices: number[] = []
-
-    for (const station of stations) {
-      for (const price of station.prices) {
-        if (price.fuelType === 'Benzina' && price.isSelf) {
-          benzinaPrices.push(price.price)
-        } else if (price.fuelType === 'Gasolio' && price.isSelf) {
-          gasolioPrices.push(price.price)
-        } else if (price.fuelType === 'GPL') {
-          gplPrices.push(price.price)
-        }
-      }
-    }
-
     const detectedProvince = stations.find((s) => s.province)?.province ?? null
 
     return {
       cityName: normalizedCity,
       province: detectedProvince,
       stations,
-      stats: {
-        benzinaSelf: calculateStat(benzinaPrices),
-        gasolioSelf: calculateStat(gasolioPrices),
-        gpl: calculateStat(gplPrices),
-      },
+      stats: summarizeFuelPrices(stations),
     }
-  } catch (err) {
+  } catch {
     return {
       cityName: normalizedCity,
       province: null,

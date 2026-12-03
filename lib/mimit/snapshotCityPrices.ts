@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { getMunicipalityBySlug } from '../cities/municipalities'
 import { POPULAR_CITIES } from '../cities/popularCities'
 import { createSupabaseServerClient } from '../supabase/server'
 
@@ -13,7 +14,8 @@ export async function snapshotCityPrices(): Promise<number | null> {
   try {
     const supabase = createSupabaseServerClient()
     const { data, error } = await supabase.rpc('snapshot_city_fuel_prices', {
-      p_cities: POPULAR_CITIES.map((city) => city.name),
+      // Nome come nei dati MIMIT (es. "REGGIO NELL'EMILIA" per la pagina Reggio Emilia).
+      p_cities: POPULAR_CITIES.map((city) => getMunicipalityBySlug(city.slug)?.city ?? city.name),
     })
 
     if (error) {

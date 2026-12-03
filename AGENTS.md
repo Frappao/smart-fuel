@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Rifornio — Agent Instructions
 
-Last reviewed: 2026-11-28. When something here disagrees with the code or the
+Last reviewed: 2026-12-03. When something here disagrees with the code or the
 database, trust the code/database and update this file.
 
 ## Project identity
@@ -122,14 +122,25 @@ backend secrets.
   MapLibre helpers (CDN loader, marker host, collisions, Italian labels) live
   in `components/map/maplibre.ts`: give MapLibre a host element and put
   scale/transition on its child, or markers drift during pan and zoom.
-- `/prezzi-carburanti` and `/prezzi-carburanti/[citta]` — local SEO city pages
-  (popular cities in `lib/cities/popularCities.ts`), with savings and daily
-  price trend from `city_fuel_price_daily`.
+- `/prezzi-carburanti` and `/prezzi-carburanti/[citta]` — local SEO pages for
+  every municipality with priced stations (~5,300), from the generated catalog
+  `lib/cities/municipalities.generated.json` (`npm run cities:generate`, read
+  only on Supabase; rerun when MIMIT adds municipalities). Unknown slugs return
+  404, alternative slugs (`reggio-nell-emilia`) redirect 308 to the canonical
+  one. The 125 cities in `lib/cities/popularCities.ts` keep their published
+  slugs and names, are prerendered at build and are the only ones with the
+  daily price trend from `city_fuel_price_daily` (the snapshot passes their
+  MIMIT names); the others render on first visit (ISR, 6 h).
+- `/prezzi-carburanti/provincia/[provincia]` (prices per municipality, from
+  `lib/stations/getProvinceFuelSummary.ts`) and
+  `/prezzi-carburanti/regione/[regione]` (static) — hubs that link the
+  municipality pages. Province codes and regions: `lib/cities/italianProvinces.ts`.
 - `/come-funziona`, `/il-progetto`, `/guide/distributore-piu-lontano`,
   `/guide/consumo-auto-convenienza`, `/esperienza-3d`.
 - `/privacy`, `/cookie`, `/supporto`.
-- SEO: metadata, canonical URLs, `app/sitemap.ts`, `app/robots.ts`,
-  `app/opengraph-image.tsx`.
+- SEO: metadata, canonical URLs, `app/sitemap.ts` (pages, regions,
+  provinces), `app/prezzi-carburanti/sitemap.ts` (municipalities), both listed
+  in `app/robots.ts`, `app/opengraph-image.tsx`.
 
 Support contact: the address shown on `/supporto`. Do not change contact
 details without Francesco confirming the new address.
@@ -351,6 +362,7 @@ git diff --check
 npm run mobile:build | mobile:sync | mobile:open:android
 npm run youtube:auth        # one-time OAuth for the @rifornio channel
 npm run youtube:upload -- <video.mp4> [--meta file.json] [--dry-run]
+npm run cities:generate     # regenerate the municipality catalog (read only)
 ```
 
 `youtube:upload` publishes to the real YouTube channel: run it only when
@@ -360,7 +372,8 @@ in `~/.config/rifornio/` (never in the repo); see `docs/youtube.md`.
 Integration tests run only with env flags: `RUN_SUPABASE_INTEGRATION`,
 `RUN_GOOGLE_ROUTES_INTEGRATION`, `RUN_ROUTE_PROVIDERS_COMPARISON`,
 `RUN_ROUTE_TRIP_INTEGRATION`, `RUN_ROUTE_TRIP_AUDIT`,
-`RUN_MIMIT_INTEGRATION`, `RUN_FULL_MIMIT_IMPORT`, `RUN_LOCAL_MIMIT_IMPORT`.
+`RUN_MIMIT_INTEGRATION`, `RUN_FULL_MIMIT_IMPORT`, `RUN_LOCAL_MIMIT_IMPORT`,
+`RUN_GENERATE_MUNICIPALITIES` (used by `cities:generate`).
 `RUN_FULL_MIMIT_IMPORT` and `RUN_LOCAL_MIMIT_IMPORT` write to the configured
 Supabase database: never run them casually or against an unknown environment.
 

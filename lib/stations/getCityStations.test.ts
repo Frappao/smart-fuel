@@ -6,15 +6,32 @@ vi.mock('../supabase/server', () => ({
   createSupabaseServerClient: vi.fn(),
 }))
 
+function mockStationsQuery(result: { data: unknown[]; error: null | { message: string } }) {
+  const builder = {
+    ilike: vi.fn(),
+    eq: vi.fn(),
+    order: vi.fn(),
+    limit: vi.fn().mockResolvedValue(result),
+  }
+  builder.ilike.mockReturnValue(builder)
+  builder.eq.mockReturnValue(builder)
+  builder.order.mockReturnValue(builder)
+  const select = vi.fn().mockReturnValue(builder)
+
+  vi.mocked(createSupabaseServerClient).mockReturnValue({
+    from: vi.fn().mockReturnValue({ select }),
+  } as unknown as ReturnType<typeof createSupabaseServerClient>)
+
+  return builder
+}
+
 describe('getCityStations', () => {
   beforeEach(() => {
     vi.resetAllMocks()
   })
 
   it('queries stations by city and calculates fuel stats', async () => {
-    const mockSelect = vi.fn().mockReturnThis()
-    const mockIlike = vi.fn().mockReturnThis()
-    const mockLimit = vi.fn().mockResolvedValue({
+    const query = mockStationsQuery({
       data: [
         {
           id: 1,
@@ -51,20 +68,11 @@ describe('getCityStations', () => {
       error: null,
     })
 
-    vi.mocked(createSupabaseServerClient).mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        select: mockSelect,
-      }),
-    } as unknown as ReturnType<typeof createSupabaseServerClient>)
+    const result = await getCityStations('Saronno', 'VA')
 
-    mockSelect.mockReturnValue({
-      ilike: mockIlike,
-    })
-    mockIlike.mockReturnValue({
-      limit: mockLimit,
-    })
-
-    const result = await getCityStations('Saronno')
+    expect(query.ilike).toHaveBeenCalledWith('city', 'Saronno')
+    expect(query.eq).toHaveBeenCalledWith('province', 'VA')
+    expect(query.limit).toHaveBeenCalledWith(1000)
 
     expect(result.cityName).toBe('Saronno')
     expect(result.province).toBe('VA')
@@ -101,28 +109,17 @@ describe('getCityStations', () => {
   })
 
   it('sanitizes bracketed and encoded inputs like %5Bsaronno%5D and [saronno]', async () => {
-    const mockSelect = vi.fn().mockReturnThis()
-    const mockIlike = vi.fn().mockReturnThis()
-    const mockLimit = vi.fn().mockResolvedValue({
-      data: [],
-      error: null,
-    })
-
-    vi.mocked(createSupabaseServerClient).mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        select: mockSelect,
-      }),
-    } as unknown as ReturnType<typeof createSupabaseServerClient>)
-
-    mockSelect.mockReturnValue({
-      ilike: mockIlike,
-    })
-    mockIlike.mockReturnValue({
-      limit: mockLimit,
-    })
+    const query = mockStationsQuery({ data: [], error: null })
 
     await getCityStations('%5Bsaronno%5D')
-    expect(mockIlike).toHaveBeenCalledWith('city', 'saronno')
+    expect(query.ilike).toHaveBeenCalledWith('city', 'saronno')
+    expect(query.eq).not.toHaveBeenCalled()
+  })
+
+  it('escapes LIKE wildcards so the city match stays exact', async () => {
+    const query = mockStationsQuery({ data: [], error: null })
+
+    await getCityStations('SAN_TEST%')
+    expect(query.ilike).toHaveBeenCalledWith('city', 'SAN\\_TEST\\%')
   })
 })
-

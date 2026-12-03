@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
-import { POPULAR_CITIES } from '../lib/cities/popularCities'
+import { ITALIAN_PROVINCES, ITALIAN_REGIONS } from '../lib/cities/italianProvinces'
+import { MUNICIPALITIES } from '../lib/cities/municipalities'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date()
@@ -61,12 +62,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ]
 
-  const cityRoutes: MetadataRoute.Sitemap = POPULAR_CITIES.map((city) => ({
-    url: `https://rifornio.it/prezzi-carburanti/${city.slug}`,
+  // Hub regione e provincia: portano Google verso le pagine dei singoli comuni,
+  // elencate nella sitemap dedicata /prezzi-carburanti/sitemap.xml.
+  const regionRoutes: MetadataRoute.Sitemap = ITALIAN_REGIONS.map((region) => ({
+    url: `https://rifornio.it/prezzi-carburanti/regione/${region.slug}`,
     lastModified,
-    changeFrequency: 'daily',
-    priority: 0.8,
+    changeFrequency: 'weekly',
+    priority: 0.7,
   }))
 
-  return [...baseRoutes, ...cityRoutes]
+  const provincesWithStations = new Set(MUNICIPALITIES.map((m) => m.province))
+  const provinceRoutes: MetadataRoute.Sitemap = ITALIAN_PROVINCES.filter((p) =>
+    provincesWithStations.has(p.code),
+  ).map((province) => ({
+    url: `https://rifornio.it/prezzi-carburanti/provincia/${province.slug}`,
+    lastModified,
+    changeFrequency: 'daily',
+    priority: 0.7,
+  }))
+
+  return [...baseRoutes, ...regionRoutes, ...provinceRoutes]
 }

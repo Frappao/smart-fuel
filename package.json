@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "import:mimit:local": "RUN_LOCAL_MIMIT_IMPORT=1 vitest run scripts/importMimitLocal.integration.test.ts",
+    "cities:generate": "RUN_GENERATE_MUNICIPALITIES=1 vitest run scripts/generateMunicipalities.integration.test.ts",
     "youtube:auth": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/youtube-upload.ts auth",
     "youtube:upload": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/youtube-upload.ts upload",
     "mobile:build": "tsc --project mobile/tsconfig.json && vite build --config mobile/vite.config.mts",
