@@ -213,6 +213,15 @@ export default function CookiePage() {
           </p>
 
           <p>
+            Allo stesso modo, la ricerca delle colonnine elettriche salva con la
+            chiave <code>rifornio_ev_preferences_v1</code> importo della
+            ricarica, consumo medio in kWh/100 km, l&apos;eventuale prezzo al kWh,
+            potenza minima, tipo di presa e la scelta di vedere solo le
+            colonnine libere. Restano sul dispositivo (vengono inviati solo come
+            parametri quando avvii una ricerca) e non includono la posizione.
+          </p>
+
+          <p>
             L&apos;app scelta per la navigazione (Google Maps, Apple Maps o
             Waze) viene ricordata con la chiave{" "}
             <code>rifornio_navigation_app_v1</code>, così il pulsante per

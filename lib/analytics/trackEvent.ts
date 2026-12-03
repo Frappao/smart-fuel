@@ -22,7 +22,8 @@ declare global {
 }
 
 export type SearchMode = 'nearby' | 'trip'
-export type ServiceMode = 'self' | 'servito'
+/** 'non_applicabile' per le ricerche elettriche (niente self o servito). */
+export type ServiceMode = 'self' | 'servito' | 'non_applicabile'
 export type AppPlatform = 'android' | 'ios'
 
 interface StationEventParams {

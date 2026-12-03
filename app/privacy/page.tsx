@@ -55,14 +55,26 @@ export default function PrivacyPage() {
             </li>
             <li>tipo di carburante e modalità Self o Servito selezionati;</li>
             <li>importo del rifornimento e consumo medio indicati;</li>
-            <li>dati pubblici dei distributori e dei prezzi carburante.</li>
+            <li>
+              nella ricerca elettrica: importo della ricarica, consumo medio in
+              kWh/100 km, l&apos;eventuale prezzo al kWh che indichi, potenza
+              minima, tipo di presa e la scelta di vedere solo le colonnine
+              libere;
+            </li>
+            <li>
+              dati pubblici dei distributori, dei prezzi carburante e delle
+              colonnine di ricarica.
+            </li>
           </ul>
 
           <p>
             Nella ricerca vicino alla posizione, importo e consumo vengono
             elaborati dal client. Nel calcolo lungo un percorso vengono inviati
             all&apos;API di Rifornio insieme alle coordinate selezionate, perché il
-            ranking della deviazione viene eseguito sul server.
+            ranking della deviazione viene eseguito sul server. Anche nella
+            ricerca elettrica i valori del form vengono inviati all&apos;API di
+            Rifornio insieme alle coordinate, perché la classifica delle
+            colonnine viene calcolata sul server.
           </p>
         </section>
 
@@ -89,7 +101,7 @@ export default function PrivacyPage() {
 
           <p>
             Latitude e longitude vengono usate per individuare i distributori
-            vicini e calcolare le distanze stradali. Nel codice attuale non
+            e le colonnine vicini e calcolare le distanze stradali. Nel codice attuale non
             risultano salvate nelle tabelle del database applicativo.
           </p>
         </section>
@@ -127,6 +139,14 @@ export default function PrivacyPage() {
               ottenere il percorso e calcolare le distanze stradali dei
               distributori candidati. Le richieste vengono effettuate dal
               server di Rifornio.
+            </li>
+            <li>
+              Piattaforma Unica Nazionale dei punti di ricarica (PUN, gestita dal
+              GSE per il Ministero dell&apos;Ambiente e della Sicurezza Energetica),
+              per trovare le colonnine, il loro stato in tempo reale e le
+              tariffe pubblicate. Le richieste partono dal server di Rifornio e
+              indicano solo la zona della ricerca, con le coordinate arrotondate
+              a circa un chilometro, e i filtri scelti (potenza e presa).
             </li>
             <li>
               OpenFreeMap (tessere della mappa, dati OpenStreetMap) e unpkg

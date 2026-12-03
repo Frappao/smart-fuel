@@ -168,6 +168,11 @@ Tutti partono da `lib/analytics/trackEvent.ts` e solo dopo il consenso.
 | `app_waitlist_signup` | Iscrizione alla lista d'attesa della beta riuscita       | `platform`                                                              |
 | `share_calculation`   | Condivisione di un risultato                             | `method`, `fuel_type`, `station_name`                                   |
 
+Nelle ricerche di colonnine elettriche `search_performed` ha `fuel_type` =
+`Elettrico` e `service` = `non_applicabile`; in `navigation_started` `brand`
+è l'operatore della colonnina e `city` il suo comune (dati PUN); `rank` = 0
+indica una colonnina senza prezzo pubblicato, mostrata fuori classifica.
+
 `city` è il comune del distributore (dato MIMIT), non la posizione
 dell'utente. Il consumo è inviato solo come fascia. Non vengono mai inviati
 coordinate, indirizzi, percorsi o email.

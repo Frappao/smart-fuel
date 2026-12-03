@@ -55,6 +55,57 @@ Shared logic (do not duplicate in web or mobile components):
   selection by net-liters upper bound, order preservation, `destinationIndex` mapping, per-candidate missing routes,
   round trip, descending `netFuelLiters`, display names.
 - `lib/calculation/rankStationsAlongRoute.ts` — route/detour ranking.
+- `lib/calculation/calculateChargingConvenience.ts` and
+  `rankNearbyChargers.ts` — the same rule for electric charging (below).
+
+## Electric charging (Elettrico)
+
+“Carburante / Elettrico” switch at the top of the calculator
+(`components/calculation/FuelSearchCalculator.tsx`); Elettrico renders
+`components/electric/ElectricCalculator.tsx` (nearby only, web only for now:
+not in the price map, the trip mode or the Android app).
+
+```
+kWhPurchased    = chargeAmount / pricePerKWh
+travelEnergyKWh = roadDistanceKm * 2 * consumptionKWhPer100Km / 100
+netEnergyKWh    = kWhPurchased - travelEnergyKWh
+```
+
+- Data: PUN (Piattaforma Unica Nazionale dei punti di ricarica, GSE),
+  read live on every search by `GET /api/nearby-chargers`, nothing stored in
+  the database. Undocumented API behind piattaformaunicanazionale.it:
+  Cognito guest credentials + SigV4 (`lib/ev/punClient.ts`); search returns
+  charge points (EVSE) with real-time status, `/v1/chargepoints/group`
+  (max 100) gives operator, address, connectors, power. Reachable from AWS
+  (checked 3/12/2026). The PUN gets only the search area, rounded to ~1 km.
+- Prices: operators published an ad hoc €/kWh price for only ~2–5% of points.
+  `lib/ev/punTariffs.ts` recovers them per area through the PUN price-band
+  filter (to the cent, rounded down), cached in memory 1 h per area.
+- Operator list prices (`lib/ev/operatorTariffs.ts`): the pay-per-use price
+  without subscription that an operator publishes on its official page, per
+  power band, with `sourceUrl` and `checkedOn` shown to the user. Today
+  Enel X Way (`ITENX`, day/night 20:00–6:59 Europe/Rome) and Plenitude /
+  Be Charge (`ITPLN`, `ITBEC`). The operator comes from the EVSE ID (eMI3
+  party = first 5 characters without `*`). Operators with per-station or
+  dynamic prices (Atlante, Ionity, Electra, A2A, Tesla, …) stay out.
+  Re-check the pages at least monthly and update `checkedOn`. The power band
+  of each point comes from 6 PUN searches with the power filter
+  (`lib/ev/punPowerBands.ts`), cached like the tariffs (`lib/ev/areaCache.ts`,
+  1 h per ~2 km area). Coverage on 3/12/2026: Saronno 10 → 207 priced
+  stations, Roma 34 → 755.
+- Price of a station: its PUN price (per point, wins over the list price for
+  that point), else the list price; then the lower of that and the price the
+  user types (their card/subscription). Without any price it is not ranked.
+  `priceSource` is `pun`, `listino` or `user`. Never invent or estimate
+  prices.
+- Candidates: stations (EVSEs grouped by coordinates) with a free point
+  (unless the user turns it off), top by net-kWh upper bound on straight
+  line, then Mapbox Matrix and final ranking server-side.
+- Unpriced stations are never hidden: the 3 nearest without a price go in
+  the same Matrix call (20 destinations in all) and the response returns
+  them in `unpriced` when their road distance is shorter than the winner's;
+  with no priced station at all, the 5 nearest. The UI shows them as “Più
+  vicine, ma senza prezzo pubblicato”, outside the ranking.
 
 ## Fuels and service
 
@@ -92,11 +143,11 @@ backend secrets.
 
 - `app/` — pages and API routes (`app/api/*/route.ts`).
 - `components/` — web UI, grouped by area: `calculation` (main calculator,
-  refuel form), `trip` (route search), `map` (results map), `account`
+  refuel form), `electric` (charging calculator), `trip` (route search), `map` (results map), `account`
   (Supabase Auth, saved vehicles, account panel), `navigation` (“Apri con”
   picker), `cities`, `hero`, `3d`, `ads`, `analytics`, `share`,
   `mobile-promo`, `location`, `motion`, `ui`.
-- `lib/` — logic: `calculation`, `mimit`, `maps` (Mapbox), `stations`,
+- `lib/` — logic: `calculation`, `mimit`, `ev` (PUN charge points), `maps` (Mapbox), `stations`,
   `supabase`, `vehicles`, `account`, `navigation`, `cities`, `fuels`,
   `location`, `api`, `analytics` (consent, UTM campaign, product events).
 - `mobile/src/` — Capacitor app (calculator, trip, navigation, footer).
@@ -164,6 +215,7 @@ details without Francesco confirming the new address.
 | `POST /api/route-path` | Road route to the winner, display only, max 50 km straight-line |
 | `POST /api/geocode` | Address search (Mapbox Geocoding) |
 | `POST /api/trip-stations` | Stations along a route (`stations_along_route` RPC) |
+| `GET /api/nearby-chargers` | Electric: live PUN charge points + Mapbox Matrix, ranked by net kWh (server-side) |
 | `GET /api/latest-price-update` | Fresh “Prezzi aggiornati al …” date (read in the browser, the homepage is ISR) |
 | `GET /api/price-freshness` | Freshness check (72/96 h thresholds) |
 | `GET /api/cron/import-mimit` | Daily MIMIT import (Vercel Cron) |
@@ -176,7 +228,10 @@ Rules:
   coordinates. PostGIS straight-line distance is never the final travel
   distance.
 - Mapbox calls are server-side only. The production endpoints are protected by
-  a Vercel WAF rate limit: do not remove or bypass it without an explicit task.
+  a Vercel WAF rate limit (one custom rule, 20 requests/min per IP: POST
+  `route-matrix`, `trip-stations`, `geocode`, `route-path` and GET
+  `nearby-chargers`): do not remove or bypass it without an explicit task.
+  A new endpoint that calls Mapbox or the PUN belongs in that rule.
 - `lib/maps/getRouteMatrix.ts` (Google Routes, `GOOGLE_MAPS_API_KEY`) is
   legacy, used only by integration/comparison tests. Production uses Mapbox.
 
@@ -244,7 +299,8 @@ copy.
   used for Auth and the user's own `user_vehicles`.
 - Calculation preferences of logged-in users live in auth user metadata
   (`lib/account/accountPreferences.ts`); anonymous users keep form values only
-  in `localStorage` (`lib/vehicles/refuelPreferences.ts`).
+  in `localStorage` (`lib/vehicles/refuelPreferences.ts`; electric form:
+  `lib/vehicles/chargingPreferences.ts`).
 
 ### Schema and migrations
 

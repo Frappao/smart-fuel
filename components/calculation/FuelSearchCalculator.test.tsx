@@ -30,4 +30,17 @@ describe('FuelSearchCalculator', () => {
       ),
     ).toBe('true')
   })
+
+  it('switches to the electric calculator and back to fuel', () => {
+    render(<FuelSearchCalculator />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Elettrico' }))
+
+    expect(screen.getByText('La tua ricarica')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Vicino a me' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Carburante' }))
+
+    expect(screen.getByText('Il tuo rifornimento')).toBeTruthy()
+  })
 })

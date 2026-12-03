@@ -1,5 +1,6 @@
 import type { SupportedFuelType } from '../fuels/supportedFuelTypes'
 import type { RankedRouteStationResult } from '../calculation/rankStationsAlongRoute'
+import type { NearbyChargersResponse } from '../ev/chargingLocations'
 
 export interface NearbyStation {
   id: number
@@ -282,4 +283,58 @@ export async function fetchTripStations(
   }
 
   return responseBody
+}
+
+export interface NearbyChargersRequest {
+  latitude: number
+  longitude: number
+  /** Euro da spendere nella ricarica. */
+  chargeAmount: number
+  consumptionKWhPer100Km: number
+  /** Prezzo che l'utente paga con la sua carta o abbonamento, €/kWh. */
+  userPricePerKWh?: number | null
+  minPowerKw: 0 | 22 | 50 | 150
+  connector?: 'CCS2' | 'Type2' | 'CHAdeMO' | null
+  onlyAvailable: boolean
+}
+
+function isNearbyChargersResponse(value: unknown): value is NearbyChargersResponse {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.results) &&
+    isRecord(value.summary) &&
+    typeof value.summary.locationsFound === 'number'
+  )
+}
+
+export async function fetchNearbyChargers(
+  request: NearbyChargersRequest,
+  baseUrl?: string,
+): Promise<NearbyChargersResponse> {
+  const searchParams = new URLSearchParams({
+    lat: String(request.latitude),
+    lng: String(request.longitude),
+    amount: String(request.chargeAmount),
+    consumption: String(request.consumptionKWhPer100Km),
+    minPower: String(request.minPowerKw),
+    onlyAvailable: String(request.onlyAvailable),
+  })
+
+  if (request.userPricePerKWh) {
+    searchParams.set('price', String(request.userPricePerKWh))
+  }
+
+  if (request.connector) {
+    searchParams.set('connector', request.connector)
+  }
+
+  const response = await fetch(buildApiUrl(`/api/nearby-chargers?${searchParams}`, baseUrl))
+  const responseBody = await readResponseJson(response, 'Nearby chargers request')
+
+  if (!isNearbyChargersResponse(responseBody)) {
+    throw new Error('Nearby chargers request returned an invalid response.')
+  }
+
+  // Un server di una versione precedente non manda le stazioni senza prezzo.
+  return { ...responseBody, unpriced: Array.isArray(responseBody.unpriced) ? responseBody.unpriced : [] }
 }
