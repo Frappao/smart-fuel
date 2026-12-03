@@ -255,7 +255,7 @@ describe('MobileCalculator', () => {
     expect(await screen.findByText('1. Near Expensive')).toBeTruthy()
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'https://rifornio.it/api/nearby-stations?lat=41.9028&lng=12.4964&radius=15000&limit=20&fuelType=Gasolio&isSelf=false',
+      'https://rifornio.it/api/nearby-stations?lat=41.9028&lng=12.4964&radius=15000&limit=20&fuelType=Gasolio&isSelf=false&refuelAmount=50&consumption=10',
     )
     expect(fetchMock.mock.calls[1]?.[0]).toBe(
       'https://rifornio.it/api/route-matrix',
@@ -404,11 +404,11 @@ describe('MobileCalculator', () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'https://rifornio.it/api/nearby-stations?lat=41.9028&lng=12.4964&radius=15000&limit=20&fuelType=Benzina&isSelf=true',
+      'https://rifornio.it/api/nearby-stations?lat=41.9028&lng=12.4964&radius=15000&limit=20&fuelType=Benzina&isSelf=true&refuelAmount=50&consumption=10',
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'https://rifornio.it/api/nearby-stations?lat=41.9028&lng=12.4964&radius=15000&limit=20&fuelType=Gasolio&isSelf=true',
+      'https://rifornio.it/api/nearby-stations?lat=41.9028&lng=12.4964&radius=15000&limit=20&fuelType=Gasolio&isSelf=true&refuelAmount=50&consumption=10',
     )
   })
 

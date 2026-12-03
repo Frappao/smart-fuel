@@ -202,6 +202,9 @@ export default function MobileCalculator() {
             limit: 20,
             fuelType: values.fuelType,
             isSelf: values.isSelf,
+            // Candidati scelti per litri netti massimi, non i 20 più vicini.
+            refuelAmount: values.refuelAmount,
+            consumptionLitersPer100Km: values.consumptionLitersPer100Km,
           },
           RIFORNIO_API_BASE_URL,
         )

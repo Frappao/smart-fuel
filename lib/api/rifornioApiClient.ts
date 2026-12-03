@@ -23,10 +23,22 @@ export interface NearbyStationsRequest {
   limit: number
   fuelType: SupportedFuelType
   isSelf: boolean
+  /**
+   * Con importo e consumo il server restituisce i candidati per il calcolo,
+   * scelti per litri netti massimi invece che per vicinanza.
+   */
+  refuelAmount?: number
+  consumptionLitersPer100Km?: number
+  /** Mappa prezzi: impianti distribuiti su tutta l'area invece dei più vicini. */
+  spread?: boolean
 }
 
 export interface NearbyStationsResponse {
   stations: NearbyStation[]
+  /** Solo con spread: true se la risposta contiene tutti gli impianti dell'area. */
+  complete?: boolean
+  /** Solo con spread: raggio entro cui la risposta rappresenta l'area. */
+  coveredRadiusMeters?: number
 }
 
 export interface Coordinates {
@@ -175,6 +187,16 @@ export async function fetchNearbyStations(
     fuelType: request.fuelType,
     isSelf: String(request.isSelf),
   })
+
+  if (request.spread) {
+    searchParams.set('spread', 'true')
+  }
+
+  if (request.refuelAmount !== undefined && request.consumptionLitersPer100Km !== undefined) {
+    searchParams.set('refuelAmount', String(request.refuelAmount))
+    searchParams.set('consumption', String(request.consumptionLitersPer100Km))
+  }
+
   const response = await fetch(
     buildApiUrl(`/api/nearby-stations?${searchParams}`, baseUrl),
   )

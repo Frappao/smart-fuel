@@ -586,6 +586,9 @@ export default function FuelSmartCalculator() {
           limit: 20,
           fuelType: values.fuelType,
           isSelf: values.isSelf,
+          // Candidati scelti per litri netti massimi, non i 20 più vicini.
+          refuelAmount: values.refuelAmount,
+          consumptionLitersPer100Km: values.consumptionLitersPer100Km,
         })
       } catch {
         throw new Error(searchErrorMessage)

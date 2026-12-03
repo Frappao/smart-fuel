@@ -38,14 +38,21 @@ Never replace this with sorting by price, geographic distance or nominal cost.
 
 - Nearby search: `travelDistanceKm = (distanceMeters / 1000) * 2`
   (MVP assumption: return trip ≈ outbound trip).
+- Nearby candidates (Mapbox Matrix takes 20): never the 20 nearest. The client
+  sends `refuelAmount` and `consumption` to `/api/nearby-stations`, which reads
+  every priced station in the 15 km radius (up to 1,000) and keeps the 20 with
+  the highest upper bound of net liters (straight-line round trip, a road is
+  never shorter): `selectCandidatesByNetFuel`. In Rome the 20 nearest sit
+  within ~1 km and the real winner was often left out (≈3.5 L lost on 50 €,
+  simulated on 25 points, 3/12/2026).
 - Route search: subtract only the fuel for the extra road detour compared with
   the base origin → destination route.
 
 Shared logic (do not duplicate in web or mobile components):
 
 - `lib/calculation/calculateConvenience.ts`
-- `lib/calculation/rankNearbyStations.ts` — candidate validation, order
-  preservation, `destinationIndex` mapping, per-candidate missing routes,
+- `lib/calculation/rankNearbyStations.ts` — candidate validation and
+  selection by net-liters upper bound, order preservation, `destinationIndex` mapping, per-candidate missing routes,
   round trip, descending `netFuelLiters`, display names.
 - `lib/calculation/rankStationsAlongRoute.ts` — route/detour ranking.
 
@@ -70,7 +77,7 @@ Do not replace the stack or add dependencies without a concrete reason.
 
 ```
 WEB     Next.js App Router → browser geolocation (or typed address)
-        → Rifornio API routes → Supabase/PostGIS pre-filter (≤ 20 candidates)
+        → Rifornio API routes → Supabase/PostGIS pre-filter (top 20 by net-liters bound)
         → Mapbox Matrix (server-side) → shared ranking → results
 
 MOBILE  React + Vite in mobile/ → Capacitor → native geolocation
@@ -114,7 +121,10 @@ backend secrets.
   “Mappa prezzi” goes back); on desktop the map is the sticky right column
   (`components/map/PriceExploreMapCard.tsx`). The map follows the form's
   fuel and Self/Servito and loads prices from `/api/nearby-stations` as the
-  map moves. It never highlights the cheapest
+  map moves, with `spread=true`: up to 200 stations spread over the whole
+  visible area (`lib/stations/spreadStations.ts`) plus `complete` and
+  `coveredRadiusMeters`; zooming in requests a denser sample. Old servers
+  without `spread` still work (nearest stations). It never highlights the cheapest
   station. After a nearby calculation the full-width results view shows the
   net-liters winner with its road route; trip results use the right column.
   The map core is `PriceExploreMap.tsx` (plain CSS in `price-map.css`, shared
@@ -149,7 +159,7 @@ details without Francesco confirming the new address.
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/nearby-stations` | PostGIS pre-filter (`nearby_stations` RPC) |
+| `GET /api/nearby-stations` | PostGIS pre-filter (`nearby_stations` RPC); with `refuelAmount`+`consumption` the calculator candidates, with `spread=true` the price map sample |
 | `POST /api/route-matrix` | Mapbox Matrix, max 20 destinations |
 | `POST /api/route-path` | Road route to the winner, display only, max 50 km straight-line |
 | `POST /api/geocode` | Address search (Mapbox Geocoding) |

@@ -69,6 +69,52 @@ export function selectNearbyCandidates(
   return stations.filter(isValidCandidate).slice(0, limit)
 }
 
+export interface SelectCandidatesByNetFuelInput {
+  refuelAmount: number
+  consumptionLitersPer100Km: number
+  limit?: number
+}
+
+/**
+ * Litri netti massimi che un distributore può dare: la strada non è mai più
+ * corta della linea d'aria, quindi con la distanza PostGIS (andata e
+ * ritorno) i litri netti veri sono sempre uguali o minori.
+ */
+export function getNetFuelUpperBound(
+  station: PricedNearbyStation,
+  { refuelAmount, consumptionLitersPer100Km }: Omit<SelectCandidatesByNetFuelInput, 'limit'>,
+): number {
+  return calculateConvenience({
+    pricePerLiter: station.fuelPrice,
+    refuelAmount,
+    travelDistanceKm: (Math.max(0, station.distanceMeters) / 1000) * 2,
+    consumptionLitersPer100Km,
+  }).netFuelLiters
+}
+
+/**
+ * Candidati da mandare al calcolo stradale (Mapbox Matrix, max 20): i
+ * distributori con il massimo teorico di litri netti più alto, non i più
+ * vicini. Nelle città dense i 20 più vicini stanno in un chilometro e un
+ * distributore molto più economico poco più in là resterebbe escluso. La
+ * classifica finale resta quella di rankNearbyStations sulla distanza
+ * stradale; a parità, prima il più vicino.
+ */
+export function selectCandidatesByNetFuel(
+  stations: NearbyStation[],
+  { refuelAmount, consumptionLitersPer100Km, limit = 20 }: SelectCandidatesByNetFuelInput,
+): PricedNearbyStation[] {
+  return stations
+    .filter(isValidCandidate)
+    .map((station) => ({
+      station,
+      bound: getNetFuelUpperBound(station, { refuelAmount, consumptionLitersPer100Km }),
+    }))
+    .sort((a, b) => b.bound - a.bound || a.station.distanceMeters - b.station.distanceMeters)
+    .slice(0, limit)
+    .map(({ station }) => station)
+}
+
 function getDescriptiveLabel(value: string | null): string | null {
   const normalizedValue = value?.trim()
 

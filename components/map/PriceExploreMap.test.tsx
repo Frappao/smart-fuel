@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   distanceMeters,
   getCoveredRadius,
+  getFetchedArea,
   hasValidPrice,
   isAreaCovered,
 } from './PriceExploreMap'
@@ -59,6 +60,29 @@ describe('PriceExploreMap helpers', () => {
     expect(isAreaCovered(milan, 3_000, areas)).toBe(true)
     expect(isAreaCovered({ latitude: 45.49, longitude: 9.19 }, 3_000, areas)).toBe(false)
     expect(isAreaCovered(milan, 6_000, areas)).toBe(false)
+  })
+
+  it('asks for a denser sample when zooming well inside a sampled area', () => {
+    const areas = [{ ...milan, coveredRadiusMeters: 8_000, sampledRadiusMeters: 8_000 }]
+    expect(isAreaCovered(milan, 7_000, areas)).toBe(true)
+    expect(isAreaCovered(milan, 5_000, areas)).toBe(false)
+    expect(isAreaCovered(milan, 4_000, [...areas, { ...milan, coveredRadiusMeters: 4_000 }])).toBe(true)
+  })
+
+  it('builds the loaded area from a spread or a legacy response', () => {
+    const stations = [station({ distanceMeters: 800 }), station({ id: 2, distanceMeters: 2_100 })]
+
+    expect(getFetchedArea(milan, 8_000, { stations, complete: false, coveredRadiusMeters: 8_000 }, 2)).toEqual({
+      ...milan,
+      coveredRadiusMeters: 8_000,
+      sampledRadiusMeters: 8_000,
+    })
+    expect(getFetchedArea(milan, 8_000, { stations, complete: true, coveredRadiusMeters: 8_000 }, 2)).toEqual({
+      ...milan,
+      coveredRadiusMeters: 8_000,
+    })
+    // Server senza spread: i più vicini, coperti fino al più lontano.
+    expect(getFetchedArea(milan, 8_000, { stations }, 2)).toEqual({ ...milan, coveredRadiusMeters: 2_100 })
   })
 
   it('shows only stations with a real price', () => {

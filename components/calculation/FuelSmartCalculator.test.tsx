@@ -248,7 +248,7 @@ describe('FuelSmartCalculator', () => {
     expect(getCurrentPosition).toHaveBeenCalledOnce()
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      '/api/nearby-stations?lat=45.4642&lng=9.19&radius=15000&limit=20&fuelType=Benzina&isSelf=true',
+      '/api/nearby-stations?lat=45.4642&lng=9.19&radius=15000&limit=20&fuelType=Benzina&isSelf=true&refuelAmount=50&consumption=10',
     )
     expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/route-matrix')
 
@@ -559,7 +559,7 @@ describe('FuelSmartCalculator', () => {
         ),
       ).toBeTruthy()
       expect(fetchMock).toHaveBeenCalledWith(
-        `/api/nearby-stations?lat=45.4642&lng=9.19&radius=15000&limit=20&fuelType=${fuelType}&isSelf=false`,
+        `/api/nearby-stations?lat=45.4642&lng=9.19&radius=15000&limit=20&fuelType=${fuelType}&isSelf=false&refuelAmount=50&consumption=10`,
       )
       expect(fetchMock).toHaveBeenCalledOnce()
     },

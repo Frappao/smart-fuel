@@ -12,6 +12,7 @@ import {
 import {
   fetchNearbyStations,
   type NearbyStation,
+  type NearbyStationsResponse,
 } from '../../lib/api/rifornioApiClient'
 import { getStationDisplayName } from '../../lib/calculation/rankNearbyStations'
 import { SUPPORTED_FUEL_TYPE_LABELS } from '../../lib/fuels/supportedFuelTypes'
@@ -41,8 +42,8 @@ const LOCATED_ZOOM = 13
 // illeggibili e la richiesta troppo ampia: chiediamo di avvicinare la mappa.
 const MAX_VIEW_RADIUS_METERS = 20_000
 const MIN_QUERY_RADIUS_METERS = 1_500
-const STATIONS_PER_REQUEST = 100
-const MAX_CACHED_STATIONS = 500
+const STATIONS_PER_REQUEST = 200
+const MAX_CACHED_STATIONS = 800
 const REFRESH_DEBOUNCE_MS = 300
 
 // communicated_at contiene l'orario MIMIT (ora italiana) salvato senza fuso:
@@ -63,8 +64,14 @@ export interface PricedStation extends NearbyStation {
 interface FetchedArea {
   latitude: number
   longitude: number
-  /** Raggio entro cui l'area è completa (tutti i distributori caricati). */
+  /** Raggio entro cui l'area è rappresentata dai distributori caricati. */
   coveredRadiusMeters: number
+  /**
+   * Presente se la risposta era un campione distribuito sull'area (non tutti
+   * i distributori): raggio della richiesta. Avvicinando la mappa sotto i
+   * tre quarti di questo raggio si chiede un campione più fitto.
+   */
+  sampledRadiusMeters?: number
 }
 
 type MapStatus = 'starting' | 'zoomed-out' | 'loading' | 'ready' | 'empty' | 'error'
@@ -83,9 +90,9 @@ export function distanceMeters(first: MapCoordinates, second: MapCoordinates): n
 }
 
 /**
- * L'area visibile è già coperta da una richiesta precedente? Se la risposta
- * era piena (limite raggiunto) vale solo fino al distributore più lontano
- * ricevuto, altrimenti per tutto il raggio chiesto.
+ * L'area visibile è già coperta da una richiesta precedente? Deve stare nel
+ * raggio coperto e, se la risposta era un campione, la vista non deve essere
+ * molto più stretta della richiesta: lì servono più distributori.
  */
 export function isAreaCovered(
   center: MapCoordinates,
@@ -93,8 +100,30 @@ export function isAreaCovered(
   areas: FetchedArea[],
 ): boolean {
   return areas.some(
-    (area) => distanceMeters(center, area) + radiusMeters <= area.coveredRadiusMeters,
+    (area) =>
+      distanceMeters(center, area) + radiusMeters <= area.coveredRadiusMeters &&
+      // Già avvicinando di un livello (raggio dimezzato) si chiede un campione nuovo.
+      (area.sampledRadiusMeters === undefined || radiusMeters > area.sampledRadiusMeters * 0.75),
   )
+}
+
+/** Area coperta da una risposta: campione distribuito (spread) o i più vicini. */
+export function getFetchedArea(
+  center: MapCoordinates,
+  requestedRadiusMeters: number,
+  response: Pick<NearbyStationsResponse, 'stations' | 'complete' | 'coveredRadiusMeters'>,
+  limit: number,
+): FetchedArea {
+  // Server senza spread (versioni vecchie): i più vicini fino al limite.
+  if (response.complete === undefined || response.coveredRadiusMeters === undefined) {
+    return { ...center, coveredRadiusMeters: getCoveredRadius(requestedRadiusMeters, response.stations, limit) }
+  }
+
+  return {
+    ...center,
+    coveredRadiusMeters: response.coveredRadiusMeters,
+    ...(response.complete ? {} : { sampledRadiusMeters: requestedRadiusMeters }),
+  }
 }
 
 export function getCoveredRadius(
@@ -404,15 +433,13 @@ export function PriceExploreMap({
           limit: STATIONS_PER_REQUEST,
           fuelType: selection.fuelType,
           isSelf: selection.isSelf,
+          spread: true,
         },
         apiBaseUrl,
       )
       if (requestId !== requestIdRef.current) return
 
-      fetchedAreasRef.current.push({
-        ...center,
-        coveredRadiusMeters: getCoveredRadius(radius, response.stations, STATIONS_PER_REQUEST),
-      })
+      fetchedAreasRef.current.push(getFetchedArea(center, radius, response, STATIONS_PER_REQUEST))
 
       const stations = stationsRef.current
       for (const station of response.stations) {
