@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createSupabaseServerClient } from '../supabase/server'
+import { toItalianWallClock } from './italianWallClock'
 
 /**
  * Data di comunicazione del prezzo più recente presente nel database.
@@ -17,7 +18,10 @@ export async function getLatestPriceUpdate(
       .select('communicated_at')
       .not('communicated_at', 'is', null)
       // Esclude eventuali date future errate comunicate dai gestori.
-      .lte('communicated_at', now.toISOString())
+      // communicated_at è l'ora italiana salvata come UTC: confrontarlo con
+      // l'ora UTC di adesso escluderebbe l'ultima ora (due d'estate), che con
+      // i prezzi live contiene i prezzi più recenti.
+      .lte('communicated_at', `${toItalianWallClock(now)}Z`)
       .order('communicated_at', { ascending: false })
       .limit(1)
 

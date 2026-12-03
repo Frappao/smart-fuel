@@ -99,8 +99,8 @@ backend secrets.
   (`youtube-upload.ts`).
 - `docs/` — `google-play-release.md`, `vehicle-accounts.md`, `utm.md`
   (campaign link convention and event list), `youtube.md` (channel and
-  upload script), `prezzi-live.md` (study: live MIMIT prices API, reachability
-  and plan; not implemented).
+  upload script), `prezzi-live.md` (live MIMIT prices API: reachability,
+  design, hosting options; importer implemented, runs from the Mac).
 - `reviews/` — local review notes (untracked).
 
 ## Pages
@@ -186,7 +186,8 @@ communicated after the newest date in the file. `communicated_at` holds the
 MIMIT Italian wall-clock time stored as UTC (no time zone): format it with
 `timeZone: 'UTC'`, never `Europe/Rome`.
 
-Two import paths, both recorded in `public.import_runs`:
+Two CSV import paths plus the live importer, all recorded in
+`public.import_runs`:
 
 1. **Vercel Cron** — `GET /api/cron/import-mimit`, schedule `0 8 * * *` (UTC),
    protected by `CRON_SECRET` (`Authorization: Bearer …`), region `fra1`,
@@ -201,10 +202,22 @@ Two import paths, both recorded in `public.import_runs`:
 2. **Mac launchd agent** (secondary fallback) — `scripts/install-mimit-launchd.sh` installs
    `it.rifornio.import-mimit`, which runs `npm run import:mimit:local` every
    30 minutes and at login. It imports only when the MIMIT CSV `Last-Modified`
-   is newer than the last successful import (`lib/mimit/localImportSchedule.ts`);
+   is newer than the last successful CSV import (`lib/mimit/localImportSchedule.ts`,
+   sources `mimit` and `mimit-mac` only: live runs must not count);
    `FORCE_MIMIT_IMPORT=1` forces it. `source = 'mimit-mac'`, log in
    `~/Library/Logs/rifornio-import-mimit.log`. It does **not** take the city
    price snapshot.
+3. **Live prices** (`lib/mimit/live/`, `docs/prezzi-live.md`) — reads the
+   undocumented API behind carburanti.mise.gov.it (`ospzApi`, one
+   `search/area` call per region, ~21.6k stations in ~18 s) and upserts, via
+   `upsert_fuel_prices_if_newer`, only stations that communicated after the
+   latest stored price minus 60 minutes. Never deletes. The API refuses AWS
+   (Supabase database, Vercel functions), so it runs from the Mac:
+   `npm run import:mimit:live` (`MIMIT_LIVE_DRY_RUN=1` reads without writing),
+   launchd agent `it.rifornio.import-mimit-live` every 10 minutes
+   (`scripts/install-mimit-launchd.sh --live`), `source = 'mimit-live'`, log in
+   `~/Library/Logs/rifornio-import-mimit-live.log`. The API gives one date per
+   station, used as `communicated_at` for all its fuels.
 
 MIMIT publishes prices as of 8:00 of the previous day, so the “stale prices”
 warning starts at 72 hours. Typical import: ~24k stations, ~93k prices,
@@ -363,6 +376,7 @@ npm run mobile:build | mobile:sync | mobile:open:android
 npm run youtube:auth        # one-time OAuth for the @rifornio channel
 npm run youtube:upload -- <video.mp4> [--meta file.json] [--dry-run]
 npm run cities:generate     # regenerate the municipality catalog (read only)
+npm run import:mimit:live   # live MIMIT prices (writes; MIMIT_LIVE_DRY_RUN=1 to only read)
 ```
 
 `youtube:upload` publishes to the real YouTube channel: run it only when
@@ -373,8 +387,9 @@ Integration tests run only with env flags: `RUN_SUPABASE_INTEGRATION`,
 `RUN_GOOGLE_ROUTES_INTEGRATION`, `RUN_ROUTE_PROVIDERS_COMPARISON`,
 `RUN_ROUTE_TRIP_INTEGRATION`, `RUN_ROUTE_TRIP_AUDIT`,
 `RUN_MIMIT_INTEGRATION`, `RUN_FULL_MIMIT_IMPORT`, `RUN_LOCAL_MIMIT_IMPORT`,
+`RUN_LIVE_MIMIT_IMPORT` (used by `import:mimit:live`),
 `RUN_GENERATE_MUNICIPALITIES` (used by `cities:generate`).
-`RUN_FULL_MIMIT_IMPORT` and `RUN_LOCAL_MIMIT_IMPORT` write to the configured
+`RUN_FULL_MIMIT_IMPORT`, `RUN_LOCAL_MIMIT_IMPORT` and `RUN_LIVE_MIMIT_IMPORT` write to the configured
 Supabase database: never run them casually or against an unknown environment.
 
 ## Secrets

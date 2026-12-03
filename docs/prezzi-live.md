@@ -1,7 +1,9 @@
-# Prezzi live dal MIMIT — studio
+# Prezzi live dal MIMIT
 
-Stato: passo 1 fatto (funzione in produzione, codice da rilasciare), il resto da fare. Misure
-del 29/11/2026, verso le 13:50.
+Stato (3/12/2026): passi 1-3 fatti. L'import giornaliero passa da
+`upsert_fuel_prices_if_newer` (in produzione dal 3/12), l'import live è in
+`lib/mimit/live/` e gira dal Mac con `npm run import:mimit:live`. Manca un
+host sempre acceso (passo 4). Misure iniziali del 29/11/2026, verso le 13:50.
 
 ## Perché
 
@@ -65,9 +67,13 @@ poche centinaia di distributori.
 | Origine | Esito |
 | --- | --- |
 | Mac (rete italiana) | funziona |
-| Database Supabase (AWS Francoforte), estensione `http` | **rifiutato**: `SSL_ERROR_SYSCALL` a ogni tentativo, anche con User-Agent da browser e Referer |
+| Database Supabase (AWS Francoforte), estensione `http` | **rifiutato**: `SSL_ERROR_SYSCALL` a ogni tentativo, anche con User-Agent da browser e Referer (riprovato il 3/12: uguale) |
 | Database Supabase verso `www.mimit.gov.it` (CSV) | funziona con le intestazioni di `fetch_mimit_csv`; senza User-Agent fallisce |
 | Funzioni Vercel `fra1` | non provato; molto probabilmente rifiutato (stessa rete AWS, e il MIMIT già blocca Vercel per il CSV) |
+| Browser degli utenti | no: l'API non manda intestazioni CORS (preflight 403) |
+
+Il server TLS accetta solo TLS 1.2 con cifrari comuni: il rifiuto da AWS è un
+blocco di rete, non un problema di compatibilità.
 
 Il relay attraverso il database, che salva il cron del CSV, qui **non basta**:
 serve un'uscita che il MIMIT accetti.
@@ -103,7 +109,7 @@ VPS (4).
   price, communicated_at = insertDate }`. Scarta prezzi ≤ 0 o assurdi con le
   stesse regole del parser CSV.
 - Delta: tiene solo i distributori con `insertDate` più recente di
-  (ultima comunicazione già nel database − 30 minuti). Restano poche centinaia
+  (ultima comunicazione già nel database − 60 minuti). Restano poche centinaia
   di righe per giro.
 - I distributori che non sono in `stations` vengono saltati: li aggiunge
   l'import giornaliero dell'anagrafica.
@@ -159,15 +165,25 @@ sembrerebbero più recenti di un'ora e quelli live verrebbero scartati.
   questo la affianca e non la sostituisce, ma l'import giornaliero va toccato
   per il controllo sulla data.
 
+## Prima prova (3/12/2026, 9:57, dal Mac, a vuoto)
+
+21.638 distributori letti in 17,7 s; 12.160 avevano comunicato dopo l'ultimo
+prezzo nel database (2/12 alle 8:04, dal CSV), per 55.657 righe da inviare;
+41 righe di distributori non ancora in anagrafica.
+
 ## Passi
 
 1. **Fatto**: migrazione `202611290001_upsert_fuel_prices_if_newer.sql`
    (applicata in produzione il 29/11/2026) e import giornaliero che la usa,
    con test (anche la SQL, provata su PGlite). Il codice va online con il
    prossimo deploy.
-2. Modulo `lib/mimit/live/` con test sul parsing (fixture da una risposta
-   vera) e sul delta.
-3. Script `npm run import:mimit:live` e agente launchd ogni 10 minuti sul Mac.
+2. **Fatto**: modulo `lib/mimit/live/` (`fetchLiveStations`,
+   `mapLiveStations`, `importMimitLivePrices`) con test. Le regioni che
+   falliscono non fermano le altre; date oltre 15 minuti nel futuro scartate.
+   L'import del Mac conta solo i giri CSV per decidere se scaricare i file.
+3. **Fatto**: `npm run import:mimit:live` (`MIMIT_LIVE_DRY_RUN=1` per provare
+   senza scrivere) e agente launchd `scripts/install-mimit-launchd.sh --live`
+   ogni 10 minuti.
 4. Provare Cloudflare Worker e Vercel con una sola richiesta; decidere l'host
    definitivo.
 5. Avviso di freschezza e testi del sito, quando l'host è affidabile.

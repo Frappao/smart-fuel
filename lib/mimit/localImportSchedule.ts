@@ -39,7 +39,10 @@ export async function getMimitFilesLastModified(): Promise<Date | null> {
   }
 }
 
-/** Inizio dell'ultimo import riuscito (cron Vercel o Mac), o null. */
+/** Import dei CSV: i giri live ('mimit-live') non contano, non leggono i file. */
+export const CSV_IMPORT_SOURCES = ['mimit', 'mimit-mac']
+
+/** Inizio dell'ultimo import CSV riuscito (cron Vercel o Mac), o null. */
 export async function getLastSuccessfulImportAt(): Promise<Date | null> {
   try {
     const supabase = createSupabaseServerClient()
@@ -47,6 +50,7 @@ export async function getLastSuccessfulImportAt(): Promise<Date | null> {
       .from('import_runs')
       .select('started_at')
       .eq('status', 'success')
+      .in('source', CSV_IMPORT_SOURCES)
       .order('started_at', { ascending: false })
       .limit(1)
 
