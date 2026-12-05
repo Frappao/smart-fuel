@@ -9,11 +9,17 @@ import { CALCULATOR_ANCHOR_ID } from './priceMapAnchors'
 import { useResultsMap } from './ResultsMapContext'
 import { useIsDesktop } from './useIsDesktop'
 
-// Permesso già concesso al sito: la Permissions API non mostra richieste.
-async function hasBrowserLocationPermission(): Promise<boolean> {
-  if (typeof navigator === 'undefined' || !navigator.permissions) return false
-  const permission = await navigator.permissions.query({ name: 'geolocation' })
-  return permission.state === 'granted'
+// All'apertura il sito chiede subito la posizione, salvo permesso già negato:
+// in quel caso niente errore a ogni visita, resta "La mia posizione".
+export async function shouldLocateBrowserOnOpen(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return false
+  if (!navigator.permissions) return true
+  try {
+    const permission = await navigator.permissions.query({ name: 'geolocation' })
+    return permission.state !== 'denied'
+  } catch {
+    return true
+  }
 }
 
 function WebStationActions({ station }: { station: PricedStation }) {
@@ -67,7 +73,7 @@ export function WebPriceExploreMap({ bottomInset }: { bottomInset?: number }) {
     <PriceExploreMap
       fuelSelection={fuelSelection}
       locate={getCurrentPosition}
-      hasLocationPermission={hasBrowserLocationPermission}
+      shouldLocateOnOpen={shouldLocateBrowserOnOpen}
       renderStationActions={renderWebStationActions}
       bottomInset={bottomInset}
     />

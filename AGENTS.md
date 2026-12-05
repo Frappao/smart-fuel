@@ -176,7 +176,10 @@ backend secrets.
   visible area (`lib/stations/spreadStations.ts`) plus `complete` and
   `coveredRadiusMeters`; zooming in requests a denser sample. Old servers
   without `spread` still work (nearest stations). It never highlights the cheapest
-  station. After a nearby calculation the full-width results view shows the
+  station. On the website the map asks for the location as soon as it opens
+  (unless the permission is already denied) and centers on it; the Android
+  app only centers when the permission is already granted
+  (`shouldLocateOnOpen` prop). After a nearby calculation the full-width results view shows the
   net-liters winner with its road route; trip results use the right column.
   The map core is `PriceExploreMap.tsx` (plain CSS in `price-map.css`, shared
   with the Capacitor app).

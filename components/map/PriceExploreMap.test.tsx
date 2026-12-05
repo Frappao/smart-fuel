@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   distanceMeters,
@@ -10,7 +10,7 @@ import {
   hasValidPrice,
   isAreaCovered,
 } from './PriceExploreMap'
-import { PriceExploreMapCard } from './PriceExploreMapCard'
+import { PriceExploreMapCard, shouldLocateBrowserOnOpen } from './PriceExploreMapCard'
 import { ResultsMapProvider } from './ResultsMapContext'
 
 const milan = { latitude: 45.4642, longitude: 9.19 }
@@ -100,5 +100,37 @@ describe('PriceExploreMap helpers', () => {
 
     expect(screen.getByRole('heading', { name: 'Prezzi dei distributori' })).toBeTruthy()
     expect(screen.getByText(/Il prezzo più basso non è sempre il più conveniente/)).toBeTruthy()
+  })
+})
+
+describe('shouldLocateBrowserOnOpen', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function stubNavigator(state: PermissionState | null, geolocation = true) {
+    vi.stubGlobal('navigator', {
+      ...(geolocation ? { geolocation: {} } : {}),
+      ...(state
+        ? { permissions: { query: vi.fn().mockResolvedValue({ state }) } }
+        : {}),
+    })
+  }
+
+  it('asks on open when the permission is still to be decided or already granted', async () => {
+    stubNavigator('prompt')
+    expect(await shouldLocateBrowserOnOpen()).toBe(true)
+    stubNavigator('granted')
+    expect(await shouldLocateBrowserOnOpen()).toBe(true)
+  })
+
+  it('does not ask again on every visit when the permission was denied', async () => {
+    stubNavigator('denied')
+    expect(await shouldLocateBrowserOnOpen()).toBe(false)
+  })
+
+  it('asks when the Permissions API is missing, never without geolocation', async () => {
+    stubNavigator(null)
+    expect(await shouldLocateBrowserOnOpen()).toBe(true)
+    stubNavigator('prompt', false)
+    expect(await shouldLocateBrowserOnOpen()).toBe(false)
   })
 })

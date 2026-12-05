@@ -262,8 +262,12 @@ export interface PriceExploreMapProps {
   apiBaseUrl?: string
   /** Posizione attuale, chiedendo il permesso se serve (tocco su "La mia posizione"). */
   locate: () => Promise<MapCoordinates>
-  /** Permesso già concesso? Mai una richiesta: decide solo se centrare all'apertura. */
-  hasLocationPermission?: () => Promise<boolean>
+  /**
+   * Centrare sulla posizione all'apertura? true → la mappa chiama `locate`
+   * appena pronta. Il sito risponde true se il permesso non è negato (il
+   * browser chiede subito); l'app solo se è già concesso (nessuna richiesta).
+   */
+  shouldLocateOnOpen?: () => Promise<boolean>
   /** Pulsanti della scheda del distributore scelto (navigatore, calcolo). */
   renderStationActions: (station: PricedStation) => ReactNode
   /** Pixel coperti in basso da un pannello sovrapposto: i controlli salgono. */
@@ -274,7 +278,7 @@ export function PriceExploreMap({
   fuelSelection,
   apiBaseUrl,
   locate: getPosition,
-  hasLocationPermission,
+  shouldLocateOnOpen,
   renderStationActions,
   bottomInset = 0,
 }: PriceExploreMapProps) {
@@ -575,13 +579,13 @@ export function PriceExploreMap({
     }
   }, [runCollisions, selectStation])
 
-  // Se il permesso della posizione c'è già, la mappa si apre sulla tua zona;
-  // altrimenti nessuna richiesta finché non tocchi "La mia posizione".
+  // All'apertura la mappa va sulla tua zona se chi la usa lo consente
+  // (sito: chiede il permesso; app: solo se già concesso).
   useEffect(() => {
-    if (!mapReady || !hasLocationPermission) return
+    if (!mapReady || !shouldLocateOnOpen) return
     let cancelled = false
     Promise.resolve()
-      .then(() => hasLocationPermission())
+      .then(() => shouldLocateOnOpen())
       .then((granted) => {
         if (!cancelled && granted) void locate()
       })
@@ -589,7 +593,7 @@ export function PriceExploreMap({
     return () => {
       cancelled = true
     }
-  }, [mapReady, hasLocationPermission, locate])
+  }, [mapReady, shouldLocateOnOpen, locate])
 
   // Cambio di carburante o servizio: i prezzi caricati non valgono più.
   useEffect(() => {

@@ -65,7 +65,7 @@ export default function MobilePriceMap({
         fuelSelection={fuelSelection}
         apiBaseUrl={RIFORNIO_API_BASE_URL}
         locate={getMobileCurrentPosition}
-        hasLocationPermission={hasMobileLocationPermission}
+        shouldLocateOnOpen={hasMobileLocationPermission}
         renderStationActions={renderStationActions}
         bottomInset={bottomInset}
       />
