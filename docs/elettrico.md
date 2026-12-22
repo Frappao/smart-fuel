@@ -24,7 +24,12 @@ netEnergyKWh    = kWhPurchased - travelEnergyKWh
   (checked 3/12/2026). The PUN gets only the search area, rounded to ~1 km.
 - Prices: operators published an ad hoc €/kWh price for only ~2–5% of points.
   `lib/ev/punTariffs.ts` recovers them per area through the PUN price-band
-  filter (to the cent, rounded down), cached in memory 1 h per area.
+  filter (to the cent, rounded down), cached in memory 1 h per area (radius
+  rounded up to the km). Bands are halved and only the lower half is queried,
+  so the number of calls follows the distinct prices in the area: on
+  22/12/2026 Milano 27, Saronno 15, Roma 25 km 36 (56, 46 and 66 with the old
+  fixed bands, same prices). A new area costs those calls plus 6 for the power
+  bands, 1 search and 1 for the details.
 - Operator list prices (`lib/ev/operatorTariffs.ts`): the pay-per-use price
   without subscription that an operator publishes on its official page, per
   power band, with `sourceUrl` and `checkedOn` shown to the user. Today

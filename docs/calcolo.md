@@ -25,3 +25,15 @@ aggiornalo nella stessa modifica.
   never shorter): `selectCandidatesByNetFuel`. In Rome the 20 nearest sit
   within ~1 km and the real winner was often left out (≈3.5 L lost on 50 €,
   simulated on 25 points, 3/12/2026).
+
+## Route search
+
+- `POST /api/trip-stations` accepts at most 1,000 € and 50 L/100 km, like
+  `/api/nearby-stations`: absurd values only multiplied the Mapbox calls.
+- Every station that could still beat the verified winner gets a real Mapbox
+  route through it, at most 10 per search (`MAX_VERIFIED_STATIONS`), in Matrix
+  ranking order; the others keep their Matrix distance. Small amounts on long
+  trips reach 10 with normal cars, so do not lower the cap without comparing
+  the winners.
+- Mapbox cost of one search: at most 11 Directions plus 40 Matrix elements
+  (20 candidates × 2 legs).

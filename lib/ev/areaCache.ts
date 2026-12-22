@@ -26,7 +26,9 @@ function areaKey({ latitude, longitude, rangeKm }: PunArea): string {
 export function createPunAreaCache<T>(label: string, load: (area: PunArea) => Promise<T>, fallback: () => T) {
   const cache = new Map<string, { value: Promise<T>; expiresAt: number }>()
 
-  function get(area: PunArea): Promise<T> {
+  function get(requestedArea: PunArea): Promise<T> {
+    // Raggio al km superiore: 10,1 e 10,2 km non devono ripetere le stesse query.
+    const area = { ...requestedArea, rangeKm: Math.ceil(requestedArea.rangeKm) }
     const key = areaKey(area)
     const now = Date.now()
     const cached = cache.get(key)

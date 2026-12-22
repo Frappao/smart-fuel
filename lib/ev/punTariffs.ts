@@ -22,10 +22,6 @@ export type PunTariffMap = ReadonlyMap<string, number>
 
 export type TariffBandSearch = (range: { min: number; max: number }) => Promise<string[]>
 
-function roundPrice(value: number): number {
-  return Math.round(value * 100) / 100
-}
-
 async function mapWithConcurrency<T, R>(
   items: T[],
   limit: number,
@@ -46,29 +42,49 @@ async function mapWithConcurrency<T, R>(
   return results
 }
 
+/** Punti con prezzo compreso fra due centesimi, estremi inclusi. */
+interface CentBand {
+  minCent: number
+  maxCent: number
+  evseIds: string[]
+}
+
 /**
- * Prezzo al centesimo di ogni punto con tariffa: una query per sapere se
- * ce ne sono, poi fasce da 10 centesimi, poi fasce da 1 centesimo solo dove
- * ci sono punti. Le fasce finiscono a ...99 così non si sovrappongono.
+ * Prezzo al centesimo di ogni punto con tariffa: una query per sapere quali
+ * punti ne hanno una, poi ogni fascia si divide a metà finché resta un solo
+ * centesimo. Si interroga solo la metà bassa: i punti che mancano stanno in
+ * quella alta. Così le query dipendono da quanti prezzi diversi ci sono nella
+ * zona, non dall'ampiezza delle fasce. La metà bassa finisce a ...99, così
+ * non si sovrappone a quella alta.
  */
 export async function collectTariffsByBands(searchBand: TariffBandSearch): Promise<Map<string, number>> {
   const tariffs = new Map<string, number>()
   const priced = await searchBand({ min: 0, max: MAX_PRICE })
+  let bands: CentBand[] = priced.length > 0
+    ? [{ minCent: 0, maxCent: Math.round(MAX_PRICE * 100), evseIds: priced }]
+    : []
 
-  if (priced.length === 0) return tariffs
+  while (bands.length > 0) {
+    const halves = await mapWithConcurrency(bands, CONCURRENCY, async ({ minCent, maxCent, evseIds }) => {
+      const middleCent = Math.floor((minCent + maxCent) / 2)
+      const lower = new Set(await searchBand({ min: minCent / 100, max: middleCent / 100 + 0.0099 }))
 
-  const tenths = Array.from({ length: Math.round(MAX_PRICE * 10) }, (_, index) => roundPrice(index / 10))
-  const tenthCounts = await mapWithConcurrency(tenths, CONCURRENCY, async (min) =>
-    (await searchBand({ min, max: min + 0.0999 })).length)
+      return [
+        { minCent, maxCent: middleCent, evseIds: evseIds.filter((evseId) => lower.has(evseId)) },
+        { minCent: middleCent + 1, maxCent, evseIds: evseIds.filter((evseId) => !lower.has(evseId)) },
+      ]
+    })
 
-  const cents = tenths
-    .filter((_, index) => tenthCounts[index] > 0)
-    .flatMap((tenth) => Array.from({ length: 10 }, (_, index) => roundPrice(tenth + index / 100)))
-
-  await mapWithConcurrency(cents, CONCURRENCY, async (min) => {
-    const evseIds = await searchBand({ min, max: min + 0.0099 })
-    for (const evseId of evseIds) tariffs.set(evseId, min)
-  })
+    bands = []
+    for (const band of halves.flat()) {
+      if (band.evseIds.length === 0) continue
+      if (band.minCent < band.maxCent) {
+        bands.push(band)
+        continue
+      }
+      for (const evseId of band.evseIds) tariffs.set(evseId, band.minCent / 100)
+    }
+  }
 
   return tariffs
 }

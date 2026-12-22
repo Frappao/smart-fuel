@@ -15,6 +15,16 @@ interface Coordinates {
 const CORRIDOR_METERS = 2_000
 const CANDIDATE_LIMIT = 20
 const RESULT_LIMIT = 10
+/** Stessi massimi di /api/nearby-stations: oltre non è un'auto reale. */
+const MAX_REFUEL_AMOUNT = 1_000
+const MAX_CONSUMPTION = 50
+/**
+ * Percorsi Mapbox chiesti al massimo per ricontrollare i distributori che
+ * potrebbero vincere (vincitore provvisorio compreso). Con importi bassi e
+ * tragitti lunghi lo sarebbero quasi tutti i 20 candidati: si ricontrollano i
+ * primi della classifica Matrix, gli altri tengono la distanza Matrix.
+ */
+const MAX_VERIFIED_STATIONS = 10
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -45,7 +55,7 @@ function invalidInputResponse(): Response {
   return Response.json(
     {
       error:
-        'Invalid input. Provide valid origin, destination, refuel amount, consumption, fuel type, and service mode.',
+        'Invalid input. Provide valid origin, destination, refuel amount (up to 1000), consumption (up to 50 L/100 km), fuel type, and service mode.',
     },
     { status: 400 },
   )
@@ -79,7 +89,9 @@ export async function POST(request: Request): Promise<Response> {
     !isCoordinates(origin) ||
     !isCoordinates(destination) ||
     !isPositiveFiniteNumber(refuelAmount) ||
+    refuelAmount > MAX_REFUEL_AMOUNT ||
     !isPositiveFiniteNumber(consumptionLitersPer100Km) ||
+    consumptionLitersPer100Km > MAX_CONSUMPTION ||
     typeof fuelType !== 'string' ||
     !isSupportedFuelType(fuelType) ||
     typeof isSelf !== 'boolean'
@@ -204,10 +216,14 @@ export async function POST(request: Request): Promise<Response> {
     })[0]!
     // Even with a zero detour, a station cannot win when its purchased liters
     // do not exceed the independently verified preliminary winner.
-    const possibleWinners = preliminaryResults.filter(
-      (result) =>
-        refuelAmount / result.station.fuelPrice >= verifiedWinner.netFuelLiters,
-    )
+    const contenders = preliminaryResults
+      .slice(1)
+      .filter(
+        (result) =>
+          refuelAmount / result.station.fuelPrice >=
+          verifiedWinner.netFuelLiters,
+      )
+      .slice(0, MAX_VERIFIED_STATIONS - 1)
     const refinedRoutes = new Map(
       routeDetours.map((route) => [route.destinationIndex, route]),
     )
@@ -220,13 +236,8 @@ export async function POST(request: Request): Promise<Response> {
     })
 
     const contenderRoutes = await Promise.allSettled(
-      possibleWinners.map(async (result) => {
+      contenders.map(async (result) => {
         const destinationIndex = candidateIndexById.get(result.station.id)!
-
-        if (destinationIndex === preliminaryWinnerIndex) {
-          return null
-        }
-
         const route = await getMapboxRouteViaWaypoint(
           origin,
           {
@@ -241,10 +252,7 @@ export async function POST(request: Request): Promise<Response> {
     )
 
     for (const contenderRoute of contenderRoutes) {
-      if (
-        contenderRoute.status !== 'fulfilled' ||
-        contenderRoute.value === null
-      ) {
+      if (contenderRoute.status !== 'fulfilled') {
         continue
       }
 

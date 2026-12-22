@@ -206,6 +206,23 @@ describe('POST /api/trip-stations', () => {
     expect(getMapboxRouteViaWaypoint).toHaveBeenCalledTimes(2)
   })
 
+  it('verifies at most 10 stations even when every candidate could win', async () => {
+    const stations = Array.from({ length: 20 }, (_, index) =>
+      station(index + 1, 1.8 + index / 1_000))
+    vi.mocked(getStationsAlongRoute).mockResolvedValue(stations)
+    vi.mocked(getMapboxRouteMatrix).mockResolvedValue(
+      stations.map((_, destinationIndex) => ({ destinationIndex, distanceMeters: 45_000 })))
+    vi.mocked(getMapboxRoutesToDestination).mockResolvedValue(
+      stations.map((_, destinationIndex) => ({ destinationIndex, distanceMeters: 65_000 })))
+
+    const response = await POST(
+      createRequest({ ...requestBody, refuelAmount: 1, consumptionLitersPer100Km: 50 }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(getMapboxRouteViaWaypoint).toHaveBeenCalledTimes(10)
+  })
+
   it('keeps Matrix results when the winner verification is unavailable', async () => {
     const stations = [station(1, 1.8), station(2, 1.7)]
     vi.mocked(getStationsAlongRoute).mockResolvedValue(stations)
@@ -273,6 +290,8 @@ describe('POST /api/trip-stations', () => {
     ['destination', { ...requestBody, destination: null }],
     ['amount', { ...requestBody, refuelAmount: 0 }],
     ['consumption', { ...requestBody, consumptionLitersPer100Km: -1 }],
+    ['excessive amount', { ...requestBody, refuelAmount: 1_001 }],
+    ['excessive consumption', { ...requestBody, consumptionLitersPer100Km: 51 }],
     ['fuel type', { ...requestBody, fuelType: 'Diesel' }],
     ['service mode', { ...requestBody, isSelf: 'true' }],
   ])('rejects invalid %s input', async (_label, body) => {
