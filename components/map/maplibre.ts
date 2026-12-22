@@ -99,10 +99,18 @@ declare global {
   }
 }
 
-const MAPLIBRE_CSS_URL =
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'
-const MAPLIBRE_JS_URL =
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
+// Versione esatta con hash SRI: se unpkg servisse un file diverso, il browser
+// lo rifiuta e la mappa non si carica invece di eseguire codice altrui.
+// 5.24.1 corregge CVE-2026-85061 (XSS nelle attribuzioni, GHSA-jrc7-96c5-q579).
+// Aggiornando la versione ricalcola gli hash:
+//   curl -sSL <url> | openssl dgst -sha384 -binary | openssl base64 -A
+const MAPLIBRE_VERSION = '5.24.1'
+const MAPLIBRE_CSS_URL = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.css`
+const MAPLIBRE_CSS_INTEGRITY =
+  'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK'
+const MAPLIBRE_JS_URL = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/maplibre-gl.js`
+const MAPLIBRE_JS_INTEGRITY =
+  'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL'
 export const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
 
 // Testi dell'interfaccia MapLibre in italiano (di default sono in inglese).
@@ -143,6 +151,8 @@ export function loadMapLibre(): Promise<MapLibreGlobal | null> {
       const link = document.createElement('link')
       link.rel = 'stylesheet'
       link.href = MAPLIBRE_CSS_URL
+      link.integrity = MAPLIBRE_CSS_INTEGRITY
+      link.crossOrigin = 'anonymous'
       document.head.appendChild(link)
     }
 
@@ -159,6 +169,8 @@ export function loadMapLibre(): Promise<MapLibreGlobal | null> {
 
     const script = document.createElement('script')
     script.src = MAPLIBRE_JS_URL
+    script.integrity = MAPLIBRE_JS_INTEGRITY
+    script.crossOrigin = 'anonymous'
     script.async = true
     script.onload = () => resolve(window.maplibregl ?? null)
     script.onerror = () => resolve(null)

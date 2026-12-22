@@ -92,7 +92,7 @@ export function PriceExploreMapCard() {
   return (
     <section
       aria-labelledby="price-map-title-desktop"
-      className="hidden min-w-0 flex-col gap-3 rounded-3xl border border-zinc-800/80 bg-zinc-900/50 p-4 shadow-2xl lg:sticky lg:top-24 lg:flex lg:h-[min(calc(100dvh-8rem),780px)]"
+      className="hidden min-w-0 flex-col gap-3 rounded-3xl border border-zinc-800/80 bg-zinc-900/50 p-4 shadow-2xl lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-7rem)]"
     >
       <div className="flex items-baseline justify-between gap-3 px-0.5">
         <h2

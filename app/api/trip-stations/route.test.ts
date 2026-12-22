@@ -207,7 +207,7 @@ describe('POST /api/trip-stations', () => {
   })
 
   it('keeps Matrix results when the winner verification is unavailable', async () => {
-    const stations = [station(1, 1.8), station(2, 1.75)]
+    const stations = [station(1, 1.8), station(2, 1.7)]
     vi.mocked(getStationsAlongRoute).mockResolvedValue(stations)
     vi.mocked(getMapboxRouteMatrix).mockResolvedValue([
       { destinationIndex: 0, distanceMeters: 40_000 },

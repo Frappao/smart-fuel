@@ -51,3 +51,6 @@ next-env.d.ts
 
 # graphify (mappa del codice, rigenerabile con: graphify extract . --code-only)
 graphify-out/
+
+# Hook di Codex: contengono percorsi assoluti di questo Mac
+.codex/hooks.json

@@ -16,6 +16,9 @@ export interface RankedStationResult {
   routeDistanceMeters: number
   litersPurchased: number
   travelFuelLiters: number
+  /** Usura dell'auto (gomme e manutenzione) per andata e ritorno, in euro. */
+  usageCostEuros: number
+  usageCostLiters: number
   netFuelLiters: number
 }
 
@@ -78,7 +81,8 @@ export interface SelectCandidatesByNetFuelInput {
 /**
  * Litri netti massimi che un distributore può dare: la strada non è mai più
  * corta della linea d'aria, quindi con la distanza PostGIS (andata e
- * ritorno) i litri netti veri sono sempre uguali o minori.
+ * ritorno) i litri netti veri, carburante del viaggio e usura compresi,
+ * sono sempre uguali o minori.
  */
 export function getNetFuelUpperBound(
   station: PricedNearbyStation,
@@ -179,6 +183,67 @@ export function rankNearbyStations({
         },
       ]
     })
-    .sort((first, second) => second.netFuelLiters - first.netFuelLiters)
+    .sort(
+      (first, second) =>
+        second.netFuelLiters - first.netFuelLiters ||
+        first.routeDistanceMeters - second.routeDistanceMeters,
+    )
     .slice(0, limit)
+}
+
+/** Litri netti contando solo il carburante, senza l'usura dell'auto. */
+export function getFuelOnlyNetLiters(
+  result: Pick<RankedStationResult, 'netFuelLiters' | 'usageCostLiters'>,
+): number {
+  return result.netFuelLiters + result.usageCostLiters
+}
+
+export interface FartherStationNotWorthIt {
+  result: RankedStationResult
+  /** Km in più andata e ritorno rispetto al vincitore. */
+  extraRoundTripKm: number
+  /** Litri di carburante in più che darebbe, senza contare l'usura. */
+  fuelGainLiters: number
+  /** Gomme e manutenzione in più per la strada in più, in euro. */
+  extraUsageCostEuros: number
+}
+
+/**
+ * Il distributore più lontano che avrebbe vinto contando solo il carburante
+ * e perde per l'usura della strada in più (es. 0,05 L in più per 46 km):
+ * serve a spiegare perché non è lui il consigliato. null se non c'è.
+ */
+export function findFartherStationNotWorthIt(
+  results: RankedStationResult[],
+  minimumFuelGainLiters = 0.005,
+): FartherStationNotWorthIt | null {
+  const [winner, ...others] = results
+
+  if (!winner) {
+    return null
+  }
+
+  const winnerFuelOnly = getFuelOnlyNetLiters(winner)
+  let best: RankedStationResult | null = null
+
+  for (const result of others) {
+    if (
+      result.routeDistanceMeters > winner.routeDistanceMeters &&
+      getFuelOnlyNetLiters(result) - winnerFuelOnly >= minimumFuelGainLiters &&
+      (!best || getFuelOnlyNetLiters(result) > getFuelOnlyNetLiters(best))
+    ) {
+      best = result
+    }
+  }
+
+  if (!best) {
+    return null
+  }
+
+  return {
+    result: best,
+    extraRoundTripKm: ((best.routeDistanceMeters - winner.routeDistanceMeters) / 1_000) * 2,
+    fuelGainLiters: getFuelOnlyNetLiters(best) - winnerFuelOnly,
+    extraUsageCostEuros: best.usageCostEuros - winner.usageCostEuros,
+  }
 }

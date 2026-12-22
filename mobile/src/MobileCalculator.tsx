@@ -113,6 +113,10 @@ function MobileStationResult({
           <dt>Carburante stimato per il viaggio</dt>
           <dd>{litersFormatter.format(result.travelFuelLiters)} L</dd>
         </div>
+        <div>
+          <dt>Usura auto (gomme e manutenzione, ACI)</dt>
+          <dd>{litersFormatter.format(result.usageCostLiters)} L</dd>
+        </div>
         <div className="net-fuel-value">
           <dt>Litri netti</dt>
           <dd>{litersFormatter.format(result.netFuelLiters)} L</dd>

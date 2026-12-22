@@ -53,6 +53,8 @@ const result = {
   detourDistanceMeters: 1_000,
   litersPurchased: 29.4118,
   detourFuelLiters: 0.06,
+  usageCostEuros: 0.0847,
+  usageCostLiters: 0.05,
   netFuelLiters: 29.3518,
 }
 

@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rifornio
 
-## Getting Started
+[rifornio.it](https://rifornio.it) — Fai rifornimento dove conviene davvero.
 
-First, run the development server:
+Trova il distributore che conviene raggiungere, considerando il prezzo del
+carburante, quello consumato per arrivarci e il costo d'uso dell'auto. I prezzi
+sono quelli ufficiali del MIMIT.
+
+Il repository contiene il sito e il backend (Next.js) e l'app Android
+(Capacitor). I nomi tecnici usano ancora il vecchio nome `smart-fuel`.
+
+## Avvio
+
+Serve Node.js 24.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # poi inserisci i valori reali
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Prima di proporre una modifica:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run check                # tipi, lint, test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Documentazione
 
-## Learn More
+- [AGENTS.md](AGENTS.md) — regole di lavoro, architettura, API, database
+- [docs/](docs/) — guide per area
+- [README_RESTORE.md](README_RESTORE.md) — configurazione su un nuovo computer
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Un push su `main` va in produzione.

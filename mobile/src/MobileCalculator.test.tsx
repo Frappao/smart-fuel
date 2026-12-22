@@ -286,12 +286,12 @@ describe('MobileCalculator', () => {
 
     expect(winner?.textContent).toContain('Ti conviene questo distributore')
     expect(winner?.textContent).toContain('Distanza stradale stimata A/R2,0 km')
-    expect(winner?.textContent).toContain('Litri netti31,05 L')
+    expect(winner?.textContent).toContain('Litri netti30,94 L')
     expect(second?.textContent).toContain('Distanza stradale stimata A/R40,0 km')
-    expect(second?.textContent).toContain('Litri netti29,33 L')
+    expect(second?.textContent).toContain('Litri netti27,07 L')
     expect(
       screen.getByText(
-        'Hai circa 1,72 L netti in più rispetto al secondo classificato.',
+        'Hai circa 3,87 L netti in più rispetto al secondo classificato.',
       ),
     ).toBeTruthy()
     expect(screen.queryByText(/No Route/)).toBeNull()

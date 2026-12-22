@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { JsonLdScript } from "@/components/ui/JsonLdScript";
+
 export const metadata: Metadata = {
   title: "Quando conviene davvero un distributore più lontano?",
   description:
@@ -66,10 +68,7 @@ export default function FartherStationGuidePage() {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLdScript data={jsonLd} />
       <header className="space-y-3 border-b border-zinc-200 pb-8 dark:border-zinc-800">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           Quando conviene davvero un distributore più lontano?

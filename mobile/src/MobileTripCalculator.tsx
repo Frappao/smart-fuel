@@ -272,6 +272,12 @@ export default function MobileTripCalculator({
                     <dt>Carburante per la deviazione</dt>
                     <dd>{formatter.format(result.detourFuelLiters)} L</dd>
                   </div>
+                  {typeof result.usageCostLiters === 'number' ? (
+                    <div>
+                      <dt>Usura auto (gomme e manutenzione, ACI)</dt>
+                      <dd>{formatter.format(result.usageCostLiters)} L</dd>
+                    </div>
+                  ) : null}
                   <div className="net-fuel-value">
                     <dt>Litri netti</dt>
                     <dd>{formatter.format(result.netFuelLiters)} L</dd>

@@ -15,6 +15,14 @@ const eslintConfig = defineConfig([
     "android/app/src/main/assets/public/**",
     "ios/App/App/public/**",
     "next-env.d.ts",
+    // Non è codice del progetto: progetti nativi con le loro build, worktree
+    // degli agenti, note locali, mappa di graphify.
+    "android/**",
+    "ios/**",
+    ".claude/**",
+    ".gemini/**",
+    "reviews/**",
+    "graphify-out/**",
   ]),
 ]);
 

@@ -1,5 +1,6 @@
 import AnalyticsConsent from "@/components/analytics/AnalyticsConsent";
 import VercelWebAnalytics from "@/components/analytics/VercelWebAnalytics";
+import { JsonLdScript } from "@/components/ui/JsonLdScript";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -108,10 +109,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
-        />
+        <JsonLdScript data={websiteJsonLd} />
         {children}
         <AnalyticsConsent />
         <VercelWebAnalytics />

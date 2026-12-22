@@ -12,11 +12,13 @@ import {
 } from '../../lib/api/rifornioApiClient'
 import type { RouteLineString } from '../../lib/maps/getMapboxDirections'
 import {
+  findFartherStationNotWorthIt,
   getStationDisplayName,
   rankNearbyStations,
   selectNearbyCandidates,
   type RankedStationResult,
 } from '../../lib/calculation/rankNearbyStations'
+import { VEHICLE_USAGE_COST } from '../../lib/calculation/vehicleUsageCost'
 import { SUPPORTED_FUEL_TYPE_LABELS } from '../../lib/fuels/supportedFuelTypes'
 import {
   formatStationLocation,
@@ -221,7 +223,19 @@ function CalculationDetails({
           Litri stimati consumati per il viaggio: {litersFormatter.format(result.travelFuelLiters)} L
         </p>
         <p className="tabular-nums">
-          Litri netti: {litersFormatter.format(result.netFuelLiters)} L
+          Usura dell&apos;auto (gomme e manutenzione):{' '}
+          {euroFormatter.format(result.usageCostEuros)} ≈ {litersFormatter.format(result.usageCostLiters)} L{' '}
+          <a
+            className="underline decoration-zinc-600 underline-offset-2 hover:text-zinc-200"
+            href={VEHICLE_USAGE_COST.sourceUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            fonte ACI
+          </a>
+        </p>
+        <p className="tabular-nums">
+          Litri netti (carburante meno viaggio e usura): {litersFormatter.format(result.netFuelLiters)} L
         </p>
         <p>
           {formattedPriceCommunicatedAt
@@ -327,6 +341,7 @@ function WinnerCard({
   const navigationApp = useNavigationApp()
   const navigationUrl = buildStationNavigationUrl(navigationApp, result.station)
   const rankingVariants = useRankingVariants()
+  const fartherNotWorthIt = findFartherStationNotWorthIt([result, ...alternatives])
   // Le righe entrano a cascata ogni volta che la classifica viene aperta.
   const [isRankingOpen, setIsRankingOpen] = useState(false)
 
@@ -372,6 +387,17 @@ function WinnerCard({
         <p className="mt-2.5 text-xs font-semibold text-emerald-300 tabular-nums">
           Hai circa {litersFormatter.format(winnerAdvantageLiters)} L netti in più rispetto al secondo classificato
           {' '}(≈ {euroFormatter.format(winnerAdvantageLiters * result.station.fuelPrice)} di carburante).
+        </p>
+      ) : null}
+
+      {fartherNotWorthIt ? (
+        <p className="mt-2 text-xs leading-5 text-zinc-400 tabular-nums">
+          {getStationDisplayName(fartherNotWorthIt.result.station)} costa meno al litro e ti
+          darebbe {litersFormatter.format(fartherNotWorthIt.fuelGainLiters)} L di carburante in
+          più, ma è {distanceFormatter.format(fartherNotWorthIt.extraRoundTripKm)} km più lontano
+          (andata e ritorno): gomme e manutenzione costano circa{' '}
+          {euroFormatter.format(fartherNotWorthIt.extraUsageCostEuros)}. Per questo non te lo
+          consigliamo.
         </p>
       ) : null}
 

@@ -161,6 +161,7 @@ describe('GET /api/nearby-stations', () => {
     ['latitude', 'lat=91&lng=9.19'],
     ['longitude', 'lat=45.4642&lng=181'],
     ['radius', 'lat=45.4642&lng=9.19&radius=0'],
+    ['radius above 50 km', 'lat=45.4642&lng=9.19&radius=50001'],
     ['limit', 'lat=45.4642&lng=9.19&limit=101'],
   ])('returns 400 for an invalid %s', async (_label, query) => {
     const response = await GET(createRequest(query))

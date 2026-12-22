@@ -78,6 +78,16 @@ execute function public.update_station_location();
 GRANT USAGE ON SCHEMA gis TO service_role;
 GRANT ALL ON ALL ROUTINES IN SCHEMA gis TO service_role;
 
+-- Reference tables: only the importer (service_role) writes them. RLS without
+-- policies keeps rows away from API clients; the revokes also stop TRUNCATE,
+-- which RLS does not cover (migration 202612050001).
+alter table public.stations enable row level security;
+alter table public.fuel_prices enable row level security;
+revoke insert, update, delete, truncate, references, trigger
+  on public.stations from public, anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger
+  on public.fuel_prices from public, anon, authenticated;
+
 -- Adding parameters creates new PostgreSQL function signatures, so drop the
 -- previous versions to avoid leaving ambiguous overloads.
 drop function if exists public.nearby_stations(

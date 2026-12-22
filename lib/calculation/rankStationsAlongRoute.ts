@@ -15,6 +15,9 @@ export interface RankedRouteStationResult {
   detourDistanceMeters: number
   litersPurchased: number
   detourFuelLiters: number
+  /** Usura dell'auto (gomme e manutenzione) per la deviazione, in euro. */
+  usageCostEuros: number
+  usageCostLiters: number
   netFuelLiters: number
 }
 
@@ -96,6 +99,8 @@ export function rankStationsAlongRoute({
           detourDistanceMeters,
           litersPurchased: convenience.litersPurchased,
           detourFuelLiters: convenience.travelFuelLiters,
+          usageCostEuros: convenience.usageCostEuros,
+          usageCostLiters: convenience.usageCostLiters,
           netFuelLiters: convenience.netFuelLiters,
         },
       ]

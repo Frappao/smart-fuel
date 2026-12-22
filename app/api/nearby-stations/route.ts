@@ -13,6 +13,12 @@ const DEFAULT_FUEL_TYPE = 'Benzina'
  */
 const CANDIDATE_POOL_LIMIT = 1_000
 const MAX_LIMIT = 100
+/**
+ * Raggio massimo accettato: il calcolo usa 15 km e la mappa prezzi al massimo
+ * 20 km (MAX_VIEW_RADIUS_METERS). 50 km lascia margine alle versioni vecchie
+ * dell'app senza permettere ricerche PostGIS su tutta Italia.
+ */
+const MAX_RADIUS_METERS = 50_000
 /** La mappa prezzi può chiedere più impianti, distribuiti sull'area (spread). */
 const MAX_SPREAD_LIMIT = 300
 const MAX_REFUEL_AMOUNT = 1_000
@@ -74,6 +80,7 @@ export async function GET(request: Request): Promise<Response> {
     longitude > 180 ||
     radiusMeters === null ||
     radiusMeters <= 0 ||
+    radiusMeters > MAX_RADIUS_METERS ||
     limit === null ||
     !Number.isInteger(limit) ||
     limit < 1 ||
@@ -94,7 +101,7 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json(
       {
         error:
-          'Invalid query parameters. lat must be between -90 and 90, lng between -180 and 180, radius greater than 0, limit an integer between 1 and 100 (300 with spread=true), fuelType one of Benzina, Gasolio, or GPL, isSelf must be true or false, and refuelAmount (0-1000) and consumption (0-50) must be given together.',
+          'Invalid query parameters. lat must be between -90 and 90, lng between -180 and 180, radius greater than 0 and at most 50000, limit an integer between 1 and 100 (300 with spread=true), fuelType one of Benzina, Gasolio, or GPL, isSelf must be true or false, and refuelAmount (0-1000) and consumption (0-50) must be given together.',
       },
       { status: 400 },
     )

@@ -25,7 +25,7 @@ Configurazione verificata sul computer di sviluppo principale:
 
 Non è necessario avere esattamente la stessa patch version di Git.
 
-Per evitare differenze impreviste, usare preferibilmente Node 24 e Java 21.
+Usare Node 24 (fissato in `package.json`) e preferibilmente Java 21.
 
 Java 21 è necessario in particolare per la build Android corrente.
 
@@ -124,15 +124,7 @@ Il file:
 .env.example
 ```
 
-contiene soltanto i nomi delle variabili richieste:
-
-```dotenv
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-SUPABASE_SECRET_KEY=
-GOOGLE_MAPS_API_KEY=
-NEXT_PUBLIC_ADS_ENABLED=false
-```
+contiene soltanto i nomi delle variabili richieste, senza valori reali.
 
 Creare il file locale:
 
@@ -217,13 +209,7 @@ Non committare mai il valore.
 Dopo installazione e configurazione `.env.local`:
 
 ```bash
-npx tsc --noEmit
-```
-
-Poi:
-
-```bash
-npm test
+npm run check
 ```
 
 Poi:
@@ -260,127 +246,42 @@ https://rifornio.it
 
 ## 9. Architettura dati
 
-Rifornio usa:
-
-* Supabase;
-* PostgreSQL;
-* PostGIS;
-* Open Data MIMIT;
-* Mapbox Geocoding, Directions e Matrix.
-
-La pipeline di ranking è:
-
-```text
-MIMIT
-→ Supabase/PostGIS
-→ massimo 20 candidati
-→ Mapbox Matrix
-→ calculateConvenience()
-→ ranking
-```
-
-PostGIS è soltanto un pre-filtro geografico.
-
-La distanza definitiva per il ranking deve essere stradale.
+Vedi "Core ranking" e "Architecture" in [AGENTS.md](AGENTS.md).
 
 ---
 
 ## 10. Formula di convenienza
 
-Il calcolo principale è:
-
-```text
-litersPurchased = refuelAmount / pricePerLiter
-
-travelFuelLiters =
-  travelDistanceKm * consumptionLitersPer100Km / 100
-
-netFuelLiters =
-  litersPurchased - travelFuelLiters
-```
-
-Vince il distributore con `netFuelLiters` più alto.
-
-Non sostituire questa logica con ordinamento per solo prezzo o distanza.
+La formula aggiornata, che comprende il costo d'uso dell'auto, è in "Core
+ranking" di [AGENTS.md](AGENTS.md). Motivazioni e numeri: [docs/calcolo.md](docs/calcolo.md).
 
 ---
 
 ## 11. Import MIMIT
 
-Gli importatori si trovano sotto:
+Come funziona la pipeline: [docs/mimit.md](docs/mimit.md).
 
-```text
-lib/mimit/
-```
-
-La pipeline completa:
-
-1. scarica i CSV ufficiali;
-2. importa le stazioni;
-3. importa i prezzi;
-4. esegue upsert a batch;
-5. rimuove i record obsoleti soltanto dopo import riuscito.
-
-Il full import reale può essere eseguito manualmente con:
+Su un nuovo Mac l'import di riserva va reinstallato (controlla ogni 30 minuti e
+importa solo se ci sono CSV nuovi, **scrivendo sul database di produzione**):
 
 ```bash
-RUN_FULL_MIMIT_IMPORT=1 npx vitest run lib/mimit/importMimitData.integration.test.ts
+scripts/install-mimit-launchd.sh
 ```
 
-Attenzione:
-
-questo comando scrive sul database Supabase configurato in `.env.local` ed esegue cleanup.
-
-Non eseguirlo casualmente.
+Disinstallarlo prima dal vecchio Mac con `--uninstall`.
 
 ---
 
 ## 12. Import MIMIT giornaliero in produzione
 
-L'import è automatizzato tramite Vercel Cron.
-
-File:
-
-```text
-app/api/cron/import-mimit/route.ts
-app/api/cron/import-mimit/route.test.ts
-vercel.json
-```
-
-Schedule:
-
-```text
-0 8 * * *
-```
-
-Route:
-
-```text
-/api/cron/import-mimit
-```
-
-Il job usa `CRON_SECRET`.
-
-La Function Max Duration configurata sul progetto Vercel è 300 secondi.
-
-Un full import reale è stato verificato in circa 76 secondi.
+Vercel Cron, `CRON_SECRET` e relay dal database: [docs/mimit.md](docs/mimit.md).
 
 ---
 
 ## 13. Test di integrazione
 
-Alcune suite reali sono disabilitate per default.
-
-Variabili usate:
-
-```text
-RUN_SUPABASE_INTEGRATION
-RUN_GOOGLE_ROUTES_INTEGRATION
-RUN_MIMIT_INTEGRATION
-RUN_FULL_MIMIT_IMPORT
-```
-
-Non abilitarle nei normali test se non si vuole chiamare servizi esterni o modificare il database.
+Disabilitati per default. Elenco dei flag e avvertenze: "Commands" in
+[AGENTS.md](AGENTS.md). Quelli che importano dati scrivono sul database.
 
 ---
 
@@ -499,45 +400,14 @@ Non dedicare tempo alla configurazione Apple/Xcode finché non viene esplicitame
 
 ## 17. Google Play
 
-Stato corrente:
-
-* account sviluppatore creato;
-* app non ancora pubblicata;
-* verifica dispositivo Android fisico ancora necessaria;
-* nessuna release Play caricata;
-* Data Safety in preparazione;
-* closed testing non ancora iniziato.
-
-Focus corrente:
-
-```text
-Google Play / Android
-```
-
-non App Store.
+Stato e passi: [docs/google-play-release.md](docs/google-play-release.md).
 
 ---
 
 ## 18. Web in produzione
 
-Sono già funzionanti:
-
-* homepage;
-* calcolo reale;
-* geolocalizzazione;
-* ranking stradale Mapbox;
-* pianificazione lungo un percorso con partenza attuale o personalizzata;
-* pagina Come funziona;
-* Privacy;
-* Cookie;
-* Supporto;
-* sitemap;
-* robots.txt;
-* banner Adsterra 300×250 sopra il calcolatore;
-* ads.txt presente, in attesa del record ufficiale fornito da Adsterra;
-* GA4 con consenso.
-
-Non ricostruire queste parti senza un bug reale.
+Pagine, rotte e servizi attivi: [AGENTS.md](AGENTS.md). Non ricostruire parti già
+funzionanti senza un bug reale.
 
 ---
 
@@ -582,8 +452,7 @@ La configurazione è completa quando:
 * [ ] working tree pulito;
 * [ ] `npm install` completato;
 * [ ] `.env.local` ricreato in modo sicuro;
-* [ ] `npx tsc --noEmit` verde;
-* [ ] `npm test` verde;
+* [ ] `npm run check` verde;
 * [ ] `npm run build` verde;
 * [ ] `npm run dev` avvia il sito;
 * [ ] Codex riconosce `AGENTS.md`;

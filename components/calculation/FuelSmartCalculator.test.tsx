@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { VEHICLE_USAGE_COST_EUROS_PER_KM } from '../../lib/calculation/vehicleUsageCost'
 import type { SupportedFuelType } from '../../lib/fuels/supportedFuelTypes'
 import { getCurrentPosition } from '../../lib/location/getCurrentPosition'
 import { resetNavigationAppCache } from '../navigation/useNavigationApp'
@@ -76,7 +77,10 @@ function arrangeRankingScenario(stations: RankingScenarioStation[]) {
           latitude: 45.46 + id / 1_000,
           longitude: 9.19 + id / 1_000,
           distanceMeters: routeDistanceMeters,
-          fuelPrice: 50 / (netFuelLiters + travelFuelLiters),
+          // Prezzo che dà esattamente netFuelLiters, usura dell'auto compresa.
+          fuelPrice:
+            (50 - travelDistanceKm * VEHICLE_USAGE_COST_EUROS_PER_KM) /
+            (netFuelLiters + travelFuelLiters),
           communicatedAt: null,
         }
       },
@@ -319,17 +323,21 @@ describe('FuelSmartCalculator', () => {
     expect(firstResult.textContent).toContain(
       'Litri stimati consumati per il viaggio: 0,20 L',
     )
-    expect(firstResult.textContent).toContain('Litri netti: 31,05 L')
+    expect(firstResult.textContent).toContain(
+      'Litri netti (carburante meno viaggio e usura): 30,94 L',
+    )
     expect(secondResult?.textContent).toContain(
       'Distanza stradale stimata A/R: 40,0 km',
     )
     expect(secondResult?.textContent).toContain(
       'Data prezzo non disponibile',
     )
-    expect(secondResult?.textContent).toContain('Litri netti: 29,33 L')
+    expect(secondResult?.textContent).toContain(
+      'Litri netti (carburante meno viaggio e usura): 27,07 L',
+    )
     expect(
       screen.getByText(
-        /^Hai circa 1,72 L netti in più rispetto al secondo classificato \(≈ 2,75\s€ di carburante\)\.$/,
+        /^Hai circa 3,87 L netti in più rispetto al secondo classificato \(≈ 6,19\s€ di carburante\)\.$/,
       ),
     ).toBeTruthy()
     const winnerNavigationLink = screen.getByRole('link', {
@@ -455,6 +463,33 @@ describe('FuelSmartCalculator', () => {
     expect(
       screen.queryByText(/netti in più rispetto al secondo classificato/),
     ).toBeNull()
+  })
+
+  it('recommends the near station when the cheaper one does not repay the wear of the extra road', async () => {
+    // 50 €, 10 L/100 km: il lontano dà 0,22 L di carburante in più ma ha
+    // 9 km A/R in più, cioè ≈ 0,76 € di gomme e manutenzione.
+    arrangeApiResponse({
+      stations: [
+        { id: 1, name: 'Near Station', brand: null, address: null, city: 'Saronno', latitude: 45.62, longitude: 9.03, distanceMeters: 500, fuelPrice: 1.8, communicatedAt: null },
+        { id: 2, name: 'Far Cheap Station', brand: null, address: null, city: 'Mariano', latitude: 45.69, longitude: 9.17, distanceMeters: 5_000, fuelPrice: 1.73, communicatedAt: null },
+      ],
+    })
+    arrangeApiResponse({
+      routes: [
+        { destinationIndex: 0, distanceMeters: 500, durationSeconds: 60 },
+        { destinationIndex: 1, distanceMeters: 5_000, durationSeconds: 600 },
+      ],
+    })
+    render(<FuelSmartCalculator />)
+
+    submitForm()
+
+    expect(await findWinnerHeading('Near Station')).toBeTruthy()
+    expect(
+      screen.getByText(
+        /^Far Cheap Station costa meno al litro e ti darebbe 0,22 L di carburante in più, ma è 9,0 km più lontano \(andata e ritorno\): gomme e manutenzione costano circa 0,76\s€\. Per questo non te lo consigliamo\.$/,
+      ),
+    ).toBeTruthy()
   })
 
   it('shows a readable API error', async () => {

@@ -36,6 +36,12 @@
       "Bash(node:*)"
     ],
     "ask": [
+      "Bash(npm run youtube:upload:*)",
+      "Bash(npm run youtube:auth:*)",
+      "Bash(npm run import:mimit:local:*)",
+      "Bash(npm run import:mimit:live:*)",
+      "Bash(RUN_LOCAL_MIMIT_IMPORT=1:*)",
+      "Bash(RUN_LIVE_MIMIT_IMPORT=1:*)",
       "Bash(git push:*)",
       "Bash(git reset --hard:*)",
       "Bash(git rebase:*)",

@@ -43,6 +43,12 @@ const litersFormatter = new Intl.NumberFormat('it-IT', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
+const euroFormatter = new Intl.NumberFormat('it-IT', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 
 function toCoordinates(location: GeocodingResult): Coordinates {
   return {
@@ -261,6 +267,12 @@ function TripResultCard({
               Carburante per la deviazione:{' '}
               {litersFormatter.format(result.detourFuelLiters)} L
             </p>
+            {typeof result.usageCostEuros === 'number' ? (
+              <p className="tabular-nums">
+                Usura dell&apos;auto per la deviazione (gomme e manutenzione, fonte ACI):{' '}
+                {euroFormatter.format(result.usageCostEuros)}
+              </p>
+            ) : null}
             <p className="tabular-nums">
               Litri acquistati: {litersFormatter.format(result.litersPurchased)} L
             </p>

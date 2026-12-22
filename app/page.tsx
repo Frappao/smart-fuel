@@ -31,7 +31,7 @@ export default async function Home() {
       </div>
 
       <header className="relative md:sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950 md:bg-zinc-950/80 md:backdrop-blur-xl md:saturate-150">
-        <nav aria-label="Navigazione principale" className="mx-auto flex flex-wrap md:flex-nowrap items-center justify-between w-full max-w-7xl px-3.5 sm:px-6 lg:px-8 py-2.5 md:py-0 md:h-20 gap-x-4 gap-y-2">
+        <nav aria-label="Navigazione principale" className="mx-auto flex flex-wrap md:flex-nowrap items-center justify-between w-full px-3.5 sm:px-6 lg:px-8 py-2.5 md:py-0 md:h-20 gap-x-4 gap-y-2">
           <div className="flex items-center gap-3 sm:gap-6">
             <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-emerald-400 transition hover:opacity-90">
               <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-sm">
@@ -83,7 +83,9 @@ export default async function Home() {
         </nav>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 gap-8 sm:gap-10 px-4 py-5 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-12 lg:px-8 lg:py-8">
+      {/* Desktop a tutta larghezza: la colonna del calcolatore resta larga come
+          prima (46rem da xl), la mappa prezzi prende tutto lo spazio restante. */}
+      <main className="group/home relative z-10 grid w-full flex-1 gap-8 sm:gap-10 px-4 py-5 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,46rem)_minmax(0,1fr)] lg:items-start lg:gap-12 lg:px-8 lg:py-8">
         <div
           aria-label="Calcolatore e risultati"
           role="region"
@@ -196,7 +198,8 @@ export default async function Home() {
                 <li>considera il consumo medio indicato dall&apos;utente;</li>
                 <li>
                   confronta i litri acquistati con il carburante stimato per il
-                  viaggio.
+                  viaggio e con l&apos;usura dell&apos;auto (gomme e manutenzione,
+                  dati ACI).
                 </li>
               </ul>
               <p className="text-xs font-medium text-emerald-300">
@@ -312,13 +315,16 @@ export default async function Home() {
           </nav>
             </section>
 
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:self-stretch">
+        {/* La colonna destra accompagna anche la guida (righe 1-2), così la
+            mappa resta visibile scorrendo; con i risultati "vicino a me" a
+            tutta larghezza torna alla sola prima riga. */}
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-stretch lg:group-has-[#nearby-results-slot:not(:empty)]/home:row-[1/2]">
         <HomepageRightColumn idleContent={<PriceExploreMapCard />} />
         </div>
       </main>
 
       <footer className="relative z-10 border-t border-zinc-900 bg-zinc-950/90">
-        <div className="mx-auto w-full max-w-7xl space-y-2 px-4 py-8 text-xs leading-6 text-zinc-400 sm:px-6 lg:px-8">
+        <div className="w-full space-y-2 px-4 py-8 text-xs leading-6 text-zinc-400 sm:px-6 lg:px-8">
           <p className="font-semibold text-zinc-300">
             Rifornio
           </p>

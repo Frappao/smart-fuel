@@ -2,12 +2,12 @@
 
 # Note specifiche per Claude
 
-Le istruzioni in AGENTS.md valgono integralmente anche per Claude, in
-particolare "Working rules for agents" (niente commit/push senza richiesta
-esplicita: un push su `main` va in produzione su rifornio.it).
+AGENTS.md vale integralmente anche per Claude: regole di lavoro, commit e push,
+segreti e guide da leggere per area stanno lì e non vanno ripetute qui.
 
-Se noti che AGENTS.md non corrisponde più al codice o al database (rotte,
-migrazioni, flussi), aggiornalo nella stessa modifica.
+Se AGENTS.md o una guida in `docs/` non corrisponde più al codice o al database
+(rotte, migrazioni, flussi), aggiornala nella stessa modifica. I dettagli vanno
+in `docs/`, in AGENTS.md solo regole e rimandi.
 
 ## Lingua
 
@@ -29,7 +29,7 @@ migrazioni, flussi), aggiornalo nella stessa modifica.
   - NON eseguire `npm install`/`npm ci` né cancellare `node_modules`:
     sostituiresti i binari macOS e romperesti l'ambiente sul Mac.
   - Funzionano: `npx tsc --noEmit`, `npx eslint <file>`, `git diff --check`,
-    `git status/diff/log`.
+    `git status/diff/log` (non `npm run check`, che lancia anche i test).
   - Non funzionano (binari nativi solo darwin: rolldown, swc, lightningcss):
     `npm test`/`vitest`, `npm run build`, `npm run dev`. In quel caso
     dichiaralo e chiedi a Francesco di lanciarli sul Mac.
@@ -46,10 +46,7 @@ migrazioni, flussi), aggiornalo nella stessa modifica.
   fino in fondo senza chiedere conferme intermedie (leggi, modifica, verifica,
   riassumi). Chiedi solo per scelte di prodotto ambigue o irreversibili.
 - Commit: solo quando Francesco lo chiede (anche "committa" basta).
-- Push: solo su richiesta esplicita, perché un push su `main` va in
-  produzione.
-- Non leggere né stampare `.env.local`, `.vercel/` o keystore Android.
-  Per sapere quali variabili esistono usa `.env.example`.
+- Push: solo su richiesta esplicita.
 
 ## Skill del progetto
 
@@ -62,18 +59,20 @@ In `.claude/skills/` (collegamenti ai file originali, non duplicarli):
 
 ## graphify
 
-Nota: il CLI `graphify` è installato solo sul Mac (`~/.local/bin`, via uv) e
-gli hook che ricordano il grafo stanno in `.claude/settings.local.json` (non
-committato). `graphify-out/` è in `.gitignore`; esclusioni in
-`.graphifyignore`. In una sessione cloud/VM senza CLI ignora queste regole.
-Mappa completa da rigenerare con nomi delle aree:
-`graphify extract . --code-only && graphify cluster-only . --backend=claude-cli`.
+Mappa locale del codice in `graphify-out/` (in `.gitignore`, mai committata;
+esclusioni in `.graphifyignore`). Il CLI è solo sul Mac (`~/.local/bin`, via uv):
+nelle sessioni cloud/VM e nei worktree senza `graphify-out/graph.json` ignora
+questa sezione.
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-Rules:
-- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
-- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+- Usalo per domande che toccano più file (come funziona un flusso, chi usa cosa,
+  impatto di una modifica): `graphify query "<domanda>"`,
+  `graphify path "<A>" "<B>"`, `graphify explain "<concetto>"`. Dillo anche ai
+  subagent che esplorano il codice.
+- Per un file, un simbolo o un testo già noto usa direttamente lettura e grep.
+- `graphify-out/GRAPH_REPORT.md` solo per una revisione generale
+  dell'architettura.
+- Dopo aver modificato il codice: `graphify update .` (solo AST, nessun costo).
+- Mappa completa con i nomi delle aree:
+  `graphify extract . --code-only && graphify cluster-only . --backend=claude-cli`.
+- Non lanciare `graphify claude install`: riscriverebbe questa sezione e il
+  promemoria a ogni comando.

@@ -55,6 +55,8 @@ export default function VehicleCustomizer3D({
 
   useEffect(() => {
     if (!isWebGLAvailable()) {
+      // Il supporto WebGL si può leggere solo nel browser, dopo il mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsSupported(false)
       return
     }

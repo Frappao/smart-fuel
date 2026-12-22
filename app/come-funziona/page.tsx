@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ConvenienceSimulatorSection from "../../components/3d/ConvenienceSimulatorSection";
 import FuelTankComparisonSection from "../../components/3d/FuelTankComparisonSection";
+import { VEHICLE_USAGE_COST } from "../../lib/calculation/vehicleUsageCost";
 
 export const metadata: Metadata = {
   title: "Simulatore di Convenienza — Come funziona",
@@ -90,16 +91,31 @@ export default function HowItWorksPage() {
           </ul>
           <p>
             Per ogni distributore viene stimato quanto carburante puoi
-            acquistare con l&apos;importo indicato e quanto carburante consumeresti
-            per il viaggio di andata e ritorno.
+            acquistare con l&apos;importo indicato, quanto carburante consumeresti
+            per il viaggio di andata e ritorno e quanto ti costa la strada in
+            usura dell&apos;auto: gomme e manutenzione, circa 8,5 centesimi al km
+            secondo il{' '}
+            <a
+              className="underline underline-offset-2"
+              href={VEHICLE_USAGE_COST.sourceUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              costo medio di percorrenza ACI
+            </a>
+            , convertiti in litri al prezzo del distributore.
           </p>
           <p>Il risultato viene ordinato rigorosamente in base ai litri netti:</p>
           <p>
             <code className="rounded bg-zinc-100 px-2.5 py-1.5 font-mono text-sm font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-              litri acquistati − carburante stimato per il viaggio
+              litri acquistati − carburante per il viaggio − usura dell&apos;auto
             </code>
           </p>
-          <p>La stazione con il valore più alto di litri netti è quella vincente.</p>
+          <p>
+            La stazione con il valore più alto di litri netti è quella vincente.
+            Così un distributore lontano vince solo se il risparmio sul prezzo
+            ripaga davvero la strada in più, non per pochi centesimi.
+          </p>
         </section>
 
         <section className={sectionClassName}>

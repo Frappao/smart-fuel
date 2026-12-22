@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NearbyStation } from '../api/rifornioApiClient'
-import { getNetFuelUpperBound, selectCandidatesByNetFuel, selectNearbyCandidates } from './rankNearbyStations'
+import {
+  findFartherStationNotWorthIt,
+  getNetFuelUpperBound,
+  rankNearbyStations,
+  selectCandidatesByNetFuel,
+  selectNearbyCandidates,
+  type PricedNearbyStation,
+} from './rankNearbyStations'
 
 function station(id: number, distanceMeters: number, fuelPrice: number | null): NearbyStation {
   return {
@@ -24,8 +31,8 @@ const params = { refuelAmount: 50, consumptionLitersPer100Km: 6.5 }
 
 describe('getNetFuelUpperBound', () => {
   it('uses the straight-line round trip as the shortest possible road', () => {
-    // 50 / 1.6 = 31.25 L, 2 km x 2 x 6.5 / 100 = 0.26 L
-    expect(getNetFuelUpperBound({ ...station(1, 2_000, 1.6), fuelPrice: 1.6 }, params)).toBeCloseTo(30.99, 2)
+    // 50 / 1,6 = 31,25 L, 4 km × 6,5 / 100 = 0,26 L, 4 km × 0,0847 €/km / 1,6 = 0,21 L
+    expect(getNetFuelUpperBound({ ...station(1, 2_000, 1.6), fuelPrice: 1.6 }, params)).toBeCloseTo(30.778, 3)
   })
 })
 
@@ -68,5 +75,45 @@ describe('selectCandidatesByNetFuel', () => {
     )
 
     expect(candidates[0].id).toBe(1)
+  })
+})
+
+describe('findFartherStationNotWorthIt', () => {
+  const rank = (routes: Array<[number, number]>, candidates: NearbyStation[]) =>
+    rankNearbyStations({
+      candidates: candidates as PricedNearbyStation[],
+      routes: routes.map(([destinationIndex, distanceMeters]) => ({ destinationIndex, distanceMeters })),
+      refuelAmount: 100,
+      consumptionLitersPer100Km: 5.6,
+    })
+
+  it('explains the real Saronno case: 0,05 L of fuel for 46 km more is not worth it', () => {
+    const results = rank(
+      [
+        [0, 23_350],
+        [1, 500],
+      ],
+      [station(1, 23_350, 1.809), station(2, 500, 1.899)],
+    )
+
+    expect(results.map((result) => result.station.id)).toEqual([2, 1])
+    const notWorthIt = findFartherStationNotWorthIt(results)
+    expect(notWorthIt?.result.station.id).toBe(1)
+    expect(notWorthIt?.extraRoundTripKm).toBeCloseTo(45.7, 1)
+    expect(notWorthIt?.fuelGainLiters).toBeCloseTo(0.06, 2)
+    expect(notWorthIt?.extraUsageCostEuros).toBeCloseTo(3.87, 2)
+  })
+
+  it('returns null when the winner also has the most fuel', () => {
+    const results = rank(
+      [
+        [0, 500],
+        [1, 3_000],
+      ],
+      [station(1, 500, 1.7), station(2, 3_000, 1.8)],
+    )
+
+    expect(results[0].station.id).toBe(1)
+    expect(findFartherStationNotWorthIt(results)).toBeNull()
   })
 })

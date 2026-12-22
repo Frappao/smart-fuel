@@ -124,3 +124,18 @@ Al termine dei 14 giorni con almeno 12–20 tester, Google Play Console chieder�
 
 3. **Quali modifiche hai apportato all'app sulla base del feedback ricevuto?**
    > *Sulla base dei riscontri emersi durante il test chiuso, abbiamo perfezionato la gestione dei permessi di posizione, migliorato la leggibilità delle schede dei distributori e ottimizzato la reattività dell'interfaccia prima del rilascio in produzione.*
+
+---
+
+## 6. Stato della pubblicazione
+
+Spostato da `AGENTS.md`: aggiornalo a ogni passo avanti.
+
+Focus is Google Play, not the App Store (do not start iOS release work unless
+asked). Developer account exists; no release uploaded yet. Pending: physical
+device verification, Data Safety, Android privacy review, store screenshots,
+release signing, App Bundle, closed testing, production access.
+
+Data Safety working classification: approximate and precise location collected
+and shared, purpose app functionality. Verify current Google Play wording and
+provider behavior before submitting; do not finalize from assumptions.
