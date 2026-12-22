@@ -301,6 +301,24 @@ describe('POST /api/trip-stations', () => {
     expect(getMapboxDirections).not.toHaveBeenCalled()
   })
 
+  it('refuses the sixth search in a minute from the same IP before calling Mapbox', async () => {
+    vi.mocked(getStationsAlongRoute).mockResolvedValue([])
+    const send = () => {
+      const request = createRequest(requestBody)
+      request.headers.set('x-real-ip', '192.0.2.10')
+      return POST(request)
+    }
+
+    for (let index = 0; index < 5; index += 1) {
+      expect((await send()).status).toBe(200)
+    }
+    const response = await send()
+
+    expect(response.status).toBe(429)
+    expect(Number(response.headers.get('Retry-After'))).toBeGreaterThan(0)
+    expect(getMapboxDirections).toHaveBeenCalledTimes(5)
+  })
+
   it('returns a generic error without leaking provider or database details', async () => {
     vi.mocked(getMapboxDirections).mockRejectedValue(
       new Error('MAPBOX_ACCESS_TOKEN=sensitive'),

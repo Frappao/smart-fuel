@@ -276,6 +276,15 @@ export async function fetchTripStations(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
   })
+
+  // Il messaggio arriva così com'è all'utente, sul sito e nell'app.
+  if (response.status === 429) {
+    throw new RifornioApiError(
+      'Hai fatto molte ricerche in poco tempo. Riprova tra un minuto.',
+      response.status,
+    )
+  }
+
   const responseBody = await readResponseJson(response, 'Trip stations request')
 
   if (!isTripStationsResponse(responseBody)) {

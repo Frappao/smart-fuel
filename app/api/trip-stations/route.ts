@@ -1,3 +1,4 @@
+import { createIpRateLimit } from '../../../lib/api/ipRateLimit'
 import { isSupportedFuelType } from '../../../lib/fuels/supportedFuelTypes'
 import { rankStationsAlongRoute } from '../../../lib/calculation/rankStationsAlongRoute'
 import { selectNearbyCandidates } from '../../../lib/calculation/rankNearbyStations'
@@ -25,6 +26,8 @@ const MAX_CONSUMPTION = 50
  * primi della classifica Matrix, gli altri tengono la distanza Matrix.
  */
 const MAX_VERIFIED_STATIONS = 10
+/** Una ricerca costa fino a 40 elementi Mapbox Matrix: 5 al minuto per IP. */
+const rateLimit = createIpRateLimit({ limit: 5, windowMs: 60_000 })
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -97,6 +100,15 @@ export async function POST(request: Request): Promise<Response> {
     typeof isSelf !== 'boolean'
   ) {
     return invalidInputResponse()
+  }
+
+  const retryAfterSeconds = rateLimit.check(request)
+
+  if (retryAfterSeconds !== null) {
+    return Response.json(
+      { error: 'Too many requests. Try again in a minute.' },
+      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
+    )
   }
 
   try {

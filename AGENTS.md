@@ -175,7 +175,9 @@ details without Francesco confirming the new address.
   rate limit (one custom rule, 20 requests/min per IP: POST `route-matrix`,
   `trip-stations`, `geocode`, `route-path` and GET `nearby-chargers`): do not
   remove or bypass it without an explicit task. A new endpoint that calls Mapbox
-  or the PUN belongs in that rule.
+  or the PUN belongs in that rule. The Hobby plan allows only that one rule, so
+  `trip-stations` also has its own limit in code (5/min per IP, per instance:
+  `lib/api/ipRateLimit.ts`).
 - `lib/maps/getRouteMatrix.ts` (Google Routes) is legacy, used only by
   integration/comparison tests.
 
