@@ -12,12 +12,8 @@ interface PageProps {
   params: Promise<{ provincia: string }>
 }
 
-// ISR come le pagine comune: generate alla prima visita, rigenerate ogni 6 ore.
-export const revalidate = 21600
-
-export async function generateStaticParams() {
-  return []
-}
+// Come le pagine comune: niente ISR, cache di 6 ore nella CDN (`next.config.ts`).
+export const dynamic = 'force-dynamic'
 
 /** Comuni con meno impianti sono esclusi dalle classifiche per media: una sola pompa non fa media. */
 const MIN_STATIONS_FOR_RANKING = 3

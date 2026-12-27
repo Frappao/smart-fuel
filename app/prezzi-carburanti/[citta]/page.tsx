@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { POPULAR_CITIES } from '../../../lib/cities/popularCities'
 import {
   getMunicipalityBySlug,
   getMunicipalityProvince,
@@ -19,19 +18,13 @@ interface PageProps {
   params: Promise<{ citta: string }>
 }
 
-// ISR: i prezzi MIMIT cambiano una volta al giorno, rigenerare ogni 6 ore basta
-// e limita il lavoro quando Googlebot visita migliaia di comuni.
-export const revalidate = 21600
+// Niente ISR: con ~5.300 comuni visitati dai crawler ogni rigenerazione scrive
+// più copie della pagina e consuma le "ISR Writes" di Vercel (200.000 al mese).
+// La cache di 6 ore sta nella CDN, che non le usa: vedi `next.config.ts`.
+export const dynamic = 'force-dynamic'
 
 /** Schede impianto mostrate per esteso; le statistiche usano tutti gli impianti. */
 const MAX_LISTED_STATIONS = 60
-
-// Le città principali vengono generate in build, gli altri comuni alla prima visita.
-export async function generateStaticParams() {
-  return POPULAR_CITIES.map((city) => ({
-    citta: city.slug,
-  }))
-}
 
 function cleanSlugOf(citta: string): string {
   let decoded = citta

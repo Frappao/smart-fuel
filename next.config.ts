@@ -17,10 +17,35 @@ const securityHeaders = [
   },
 ];
 
+// Pagine comune e provincia: rese a richiesta e tenute 6 ore nella cache CDN di
+// Vercel, che a differenza dell'ISR non consuma "ISR Writes". I prezzi MIMIT
+// cambiano una volta al giorno. L'header vale solo per la CDN: ai browser non arriva.
+const localPricesCacheHeaders = [
+  {
+    key: "Vercel-CDN-Cache-Control",
+    value: "public, max-age=21600, stale-while-revalidate=86400",
+  },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Title, description e canonical sempre nell'<head>: con lo streaming dei
+  // metadata le pagine dinamiche li metterebbero nel <body>, e la cache CDN
+  // servirebbe quella versione anche ai bot che non eseguono JavaScript.
+  htmlLimitedBots: /.*/,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Un solo segmento, esclusa la sitemap dei comuni (che è statica).
+      {
+        source: "/prezzi-carburanti/:citta((?!sitemap\\.xml$)[^/]+)",
+        headers: localPricesCacheHeaders,
+      },
+      {
+        source: "/prezzi-carburanti/provincia/:provincia",
+        headers: localPricesCacheHeaders,
+      },
+    ];
   },
 };
 
