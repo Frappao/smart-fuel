@@ -11,9 +11,11 @@ import {
 import { getCityStations } from '../../../lib/stations/getCityStations'
 import { RoadSignPrice } from '../../../components/calculation/RoadSignPrice'
 import { CityPriceInsights } from '../../../components/cities/CityPriceInsights'
+import { NearbyAlternatives } from '../../../components/cities/NearbyAlternatives'
 import { ConvenienceBanner, FuelStatCards } from '../../../components/cities/FuelStatCards'
 import { PriceDirectoryShell } from '../../../components/cities/PriceDirectoryShell'
 import { getCityPriceHistory } from '../../../lib/stations/getCityPriceHistory'
+import { getNearbyAlternatives } from '../../../lib/stations/getNearbyAlternatives'
 
 interface PageProps {
   params: Promise<{ citta: string }>
@@ -97,6 +99,7 @@ export default async function CityFuelPage({ params }: PageProps) {
     getCityStations(municipality.city, municipality.province),
     getCityPriceHistory(municipality.city),
   ])
+  const alternatives = await getNearbyAlternatives(cityData.stations)
   const nearby = getNearbyMunicipalities(municipality)
 
   // Prima gli impianti con benzina self, dal prezzo più basso.
@@ -170,6 +173,8 @@ export default async function CityFuelPage({ params }: PageProps) {
         <FuelStatCards stats={cityData.stats} placeLabel={`a ${cityName}`} />
 
         <CityPriceInsights cityName={cityName} stats={cityData.stats} history={priceHistory} />
+
+        <NearbyAlternatives cityName={cityName} fuels={alternatives} />
 
         <ConvenienceBanner placeName={cityName} />
 

@@ -33,6 +33,17 @@ aggiornalo nella stessa modifica.
   went live on 3 December 2026, Google impressions fell from ~350 to ~25 a day
   between 10 and 14 December, close to a spam and a core update (likely cause,
   not confirmed by Search Console).
+- Every municipality page has “Conviene uscire da …?”
+  (`components/cities/NearbyAlternatives.tsx`, logic in
+  `lib/stations/nearbyAlternatives.ts`): self petrol and diesel stations within
+  15 km cheaper than the cheapest one in town, each with the maximum one-way
+  road distance at which going there and back still pays
+  (`lib/calculation/breakEvenDistance.ts`, same net-liters formula, example 50 €
+  and 6.5 L/100 km). The straight line is never used as the travel distance:
+  it only proves that a station is *not* worth it when it already exceeds the
+  limit. No Mapbox calls. Left out: prices older than 8 days, suspicious ones in
+  town (rule below) and outside prices more than 12% below the starting one. On
+  a database error the section is hidden. The filters run in the database to keep Supabase egress low.
 - Suspicious prices (`lib/stations/suspiciousPrices.ts`, applied in
   `getCityStations`): on municipality pages a petrol or diesel price more than
   12% below the median self price of the town stays in the station list with the

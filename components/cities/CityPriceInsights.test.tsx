@@ -25,6 +25,13 @@ describe('CityPriceInsights', () => {
     expect(screen.queryByRole('heading', { name: /Andamento dei prezzi/ })).toBeNull()
   })
 
+  test('does not mention a price gap when every station has the same price', () => {
+    const same = { min: 1.869, avg: 1.869, max: 1.869, stationCount: 2 }
+    const { container } = render(<CityPriceInsights cityName="Cigognola" stats={{ benzinaSelf: same }} history={{}} />)
+    expect(container.textContent).toContain('1,869 €/L.')
+    expect(container.textContent).not.toContain('differenza')
+  })
+
   test('shows the trend chart when history is available', () => {
     const trend = buildCityPriceTrend('benzina_self', [
       { date: '2026-11-01', avg: 1.8, min: 1.7 },

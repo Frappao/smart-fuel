@@ -106,9 +106,16 @@ export function CityPriceInsights({ cityName, stats, history }: CityPriceInsight
             {benzina ? (
               <p>
                 Oggi la benzina self a {cityName} costa in media{' '}
-                <strong className="tabular-nums">{formatEuro(benzina.avg, 3)} €/L</strong>, con una differenza di{' '}
-                <strong className="tabular-nums">{formatEuro((benzina.max - benzina.min) * 100, 1)} centesimi</strong>{' '}
-                tra il distributore più caro e il più economico.
+                <strong className="tabular-nums">{formatEuro(benzina.avg, 3)} €/L</strong>
+                {benzina.max > benzina.min ? (
+                  <>
+                    , con una differenza di{' '}
+                    <strong className="tabular-nums">{formatEuro((benzina.max - benzina.min) * 100, 1)} centesimi</strong>{' '}
+                    tra il distributore più caro e il più economico.
+                  </>
+                ) : (
+                  '.'
+                )}
                 {benzinaSavings > 0 ? (
                   <>
                     {' '}Su un pieno da {FULL_TANK_LITERS} litri, scegliere il prezzo più basso invece della media fa risparmiare circa{' '}
