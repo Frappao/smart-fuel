@@ -5,6 +5,7 @@ import {
   getMunicipalityBySlug,
   getMunicipalityProvince,
   getNearbyMunicipalities,
+  isMunicipalityIndexable,
   resolveMunicipalityAlias,
 } from '../../../lib/cities/municipalities'
 import { getCityStations } from '../../../lib/stations/getCityStations'
@@ -52,6 +53,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     alternates: {
       canonical: `/prezzi-carburanti/${slug}`,
     },
+    // Senza la chiave vale il robots del layout (index, follow).
+    ...(isMunicipalityIndexable(municipality) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title: `Prezzi Carburanti a ${name} — Rifornio`,
       description: `Scopri dove fare rifornimento a ${name} considerando prezzo alla pompa e consumi di viaggio.`,

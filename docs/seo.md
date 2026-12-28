@@ -26,6 +26,13 @@ aggiornalo nella stessa modifica.
   Hobby plan's 200,000 ISR writes (December 2026; over the limit Vercel pauses
   the project). `htmlLimitedBots: /.*/` keeps title and canonical in `<head>`
   on these dynamic pages.
+- Municipalities with a single station (~2,240) are `noindex, follow` and out of
+  the sitemap, because there is nothing to compare: `isMunicipalityIndexable` in
+  `lib/cities/municipalities.ts` decides both. The pages stay online and linked
+  from provinces and nearby municipalities. Reason: after ~5,300 similar pages
+  went live on 3 December 2026, Google impressions fell from ~350 to ~25 a day
+  between 10 and 14 December, close to a spam and a core update (likely cause,
+  not confirmed by Search Console).
 - SEO: metadata, canonical URLs, `app/sitemap.ts` (pages, regions,
   provinces), `app/prezzi-carburanti/sitemap.ts` (municipalities), both listed
   in `app/robots.ts`, `app/opengraph-image.tsx`.

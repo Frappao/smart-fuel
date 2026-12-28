@@ -4,6 +4,7 @@ import {
   getMunicipalitiesByProvince,
   getMunicipalityBySlug,
   getNearbyMunicipalities,
+  isMunicipalityIndexable,
   MUNICIPALITIES,
   resolveMunicipalityAlias,
 } from './municipalities'
@@ -25,6 +26,13 @@ describe('municipalities catalog (generated)', () => {
   it('keeps every published city page', () => {
     for (const city of POPULAR_CITIES) {
       expect(getMunicipalityBySlug(city.slug), city.slug).toMatchObject({ name: city.name, province: city.province })
+    }
+  })
+
+  it('keeps municipalities with a single station out of search engines, never a popular city', () => {
+    for (const m of MUNICIPALITIES) expect(isMunicipalityIndexable(m), m.slug).toBe(m.stations > 1)
+    for (const city of POPULAR_CITIES) {
+      expect(isMunicipalityIndexable(getMunicipalityBySlug(city.slug)!), city.slug).toBe(true)
     }
   })
 

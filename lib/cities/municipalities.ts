@@ -17,6 +17,14 @@ export function getMunicipalityBySlug(slug: string): Municipality | undefined {
   return bySlug.get(slug)
 }
 
+/** Sotto questa soglia non c'è nulla da confrontare: la pagina resta sul sito ma fuori da Google. */
+const MIN_STATIONS_TO_INDEX = 2
+
+/** Vero se la pagina del comune va proposta ai motori di ricerca (sitemap e meta robots). */
+export function isMunicipalityIndexable(municipality: Municipality): boolean {
+  return municipality.stations >= MIN_STATIONS_TO_INDEX
+}
+
 /** Slug canonico per uno slug alternativo (es. "reggio-nell-emilia" → "reggio-emilia"). */
 export function resolveMunicipalityAlias(slug: string): string | undefined {
   return ALIASES[slug]
