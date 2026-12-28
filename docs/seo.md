@@ -33,6 +33,16 @@ aggiornalo nella stessa modifica.
   went live on 3 December 2026, Google impressions fell from ~350 to ~25 a day
   between 10 and 14 December, close to a spam and a core update (likely cause,
   not confirmed by Search Console).
+- Suspicious prices (`lib/stations/suspiciousPrices.ts`, applied in
+  `getCityStations`): on municipality pages a petrol or diesel price more than
+  12% below the median self price of the town stays in the station list with the
+  note “Prezzo da verificare” and is left out of minimum, average and savings.
+  At least three self prices are needed; LPG (real gaps are wider) and Livigno
+  (tax-free) are never flagged. Province pages (`getProvinceFuelSummary`) use the
+  same rule per municipality; their totals also drop prices more than 12% below
+  the province median, because towns with one or two prices cannot be judged
+  locally. Not applied to the daily history in `city_fuel_price_daily` or to the
+  calculator ranking.
 - SEO: metadata, canonical URLs, `app/sitemap.ts` (pages, regions,
   provinces), `app/prezzi-carburanti/sitemap.ts` (municipalities), both listed
   in `app/robots.ts`, `app/opengraph-image.tsx`.

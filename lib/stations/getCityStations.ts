@@ -3,6 +3,7 @@ import 'server-only'
 import type { SupportedFuelType } from '../fuels/supportedFuelTypes'
 import { createSupabaseServerClient } from '../supabase/server'
 import { summarizeFuelPrices, type FuelStats } from './fuelStats'
+import { createSuspiciousPriceCheck } from './suspiciousPrices'
 
 export type { FuelStatSummary } from './fuelStats'
 
@@ -11,6 +12,8 @@ export interface CityStationPrice {
   price: number
   isSelf: boolean
   communicatedAt: string | null
+  /** Troppo basso rispetto al comune: si mostra con una nota ed è escluso da `stats`. */
+  suspicious?: true
 }
 
 export interface CityStation {
@@ -132,13 +135,22 @@ export async function getCityStations(cityName: string, province?: string): Prom
       }
     })
 
+    const isSuspicious = createSuspiciousPriceCheck(normalizedCity, stations)
+    for (const station of stations) {
+      for (const price of station.prices) {
+        if (isSuspicious(price)) price.suspicious = true
+      }
+    }
+
     const detectedProvince = stations.find((s) => s.province)?.province ?? null
 
     return {
       cityName: normalizedCity,
       province: detectedProvince,
       stations,
-      stats: summarizeFuelPrices(stations),
+      stats: summarizeFuelPrices(
+        stations.map((station) => ({ prices: station.prices.filter((p) => !p.suspicious) })),
+      ),
     }
   } catch {
     return {

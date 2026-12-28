@@ -3,6 +3,7 @@ import 'server-only'
 import { normalizeCityKey } from '../cities/municipalityCatalog'
 import { createSupabaseServerClient } from '../supabase/server'
 import { summarizeFuelPrices, type FuelPriceLike, type FuelStats } from './fuelStats'
+import { createSuspiciousPriceCheck, isTaxFreeCity } from './suspiciousPrices'
 
 export interface ProvinceFuelSummary {
   stats: FuelStats
@@ -66,9 +67,24 @@ export async function getProvinceFuelSummary(provinceCode: string): Promise<Prov
     }
 
     const byCity: Record<string, FuelStats> = {}
-    for (const [city, list] of grouped) byCity[city] = summarizeFuelPrices(list)
+    const plausible: typeof stations = []
+    for (const [city, list] of grouped) {
+      const isSuspicious = createSuspiciousPriceCheck(city, list)
+      const kept = list.map((s) => ({ city, prices: s.prices.filter((p) => !isSuspicious(p)) }))
+      byCity[city] = summarizeFuelPrices(kept)
+      plausible.push(...kept)
+    }
 
-    return { stats: summarizeFuelPrices(stations), byCity, stationCount: stations.length }
+    // Nei comuni con uno o due prezzi il confronto locale non è possibile: per i
+    // totali lo si ripete con la mediana della provincia.
+    const isSuspiciousInProvince = createSuspiciousPriceCheck(provinceCode, plausible)
+    const stats = summarizeFuelPrices(
+      plausible.map(({ city, prices }) => ({
+        prices: isTaxFreeCity(city) ? prices : prices.filter((p) => !isSuspiciousInProvince(p)),
+      })),
+    )
+
+    return { stats, byCity, stationCount: stations.length }
   } catch {
     return empty
   }

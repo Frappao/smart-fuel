@@ -106,6 +106,7 @@ export default async function CityFuelPage({ params }: PageProps) {
     return priceA - priceB
   })
   const listedStations = sortedStations.slice(0, MAX_LISTED_STATIONS)
+  const hasSuspiciousPrices = listedStations.some((s) => s.prices.some((p) => p.suspicious))
 
   const stationsJsonLd = {
     '@type': 'ItemList',
@@ -188,6 +189,11 @@ export default async function CityFuelPage({ params }: PageProps) {
                       ? `${sortedStations.length} impianti censiti nel comune: qui i ${listedStations.length} con la benzina self più economica`
                       : `${sortedStations.length} impianti censiti nel comune`}
               </p>
+              {hasSuspiciousPrices ? (
+                <p className="mt-1 max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">
+                  I prezzi con la nota “da verificare” sono molto più bassi degli altri del comune e potrebbero essere errori di comunicazione: non contano per prezzo minimo, media e risparmio.
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -233,6 +239,9 @@ export default async function CityFuelPage({ params }: PageProps) {
                           <div key={idx} className="flex items-center justify-between text-xs">
                             <span className="text-zinc-600 dark:text-zinc-300">
                               {p.fuelType} {p.isSelf ? '(Self)' : '(Servito)'}:
+                              {p.suspicious ? (
+                                <span className="block font-medium text-amber-700 dark:text-amber-400">Prezzo da verificare</span>
+                              ) : null}
                             </span>
                             <span className="font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
                               <RoadSignPrice price={p.price} /> €/L

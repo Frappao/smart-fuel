@@ -184,7 +184,9 @@ export default async function ProvinceFuelPage({ params }: PageProps) {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Prezzi medi al litro.</p>
+        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+          Prezzi medi al litro. Medie e prezzo minimo non contano i prezzi molto più bassi degli altri della zona, che potrebbero essere errori di comunicazione.
+        </p>
       </section>
 
       {otherProvinces.length > 0 && (

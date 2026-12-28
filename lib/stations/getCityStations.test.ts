@@ -97,6 +97,31 @@ describe('getCityStations', () => {
     })
   })
 
+  it('marks prices far below the town ones and keeps them out of the stats', async () => {
+    const diesel = [1.659, 2.059, 2.079, 2.099]
+    mockStationsQuery({
+      data: diesel.map((price, index) => ({
+        id: index + 1,
+        mimit_id: index + 101,
+        name: null,
+        brand: null,
+        address: null,
+        city: 'TORRE DEL GRECO',
+        province: 'NA',
+        latitude: null,
+        longitude: null,
+        fuel_prices: [{ fuel_type: 'Gasolio', price, is_self: true, communicated_at: null }],
+      })),
+      error: null,
+    })
+
+    const result = await getCityStations('TORRE DEL GRECO', 'NA')
+
+    expect(result.stations).toHaveLength(4)
+    expect(result.stations.map((s) => s.prices[0].suspicious)).toEqual([true, undefined, undefined, undefined])
+    expect(result.stats.gasolioSelf).toEqual({ min: 2.059, max: 2.099, avg: 2.079, stationCount: 3 })
+  })
+
   it('handles client errors gracefully without throwing', async () => {
     vi.mocked(createSupabaseServerClient).mockImplementation(() => {
       throw new Error('Missing environment variable')
