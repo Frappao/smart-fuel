@@ -122,6 +122,28 @@ describe('getCityStations', () => {
     expect(result.stats.gasolioSelf).toEqual({ min: 2.059, max: 2.099, avg: 2.079, stationCount: 3 })
   })
 
+  it('marks prices left unchanged for days and keeps them out of the stats', async () => {
+    const petrol: Array<[number, string]> = [
+      [1.749, '2026-12-12T10:45:21+00:00'],
+      [1.819, '2026-12-24T08:51:45+00:00'],
+      [1.829, '2026-12-28T07:38:00+00:00'],
+    ]
+    mockStationsQuery({
+      data: petrol.map(([price, communicated_at], index) => ({
+        id: index + 1,
+        city: 'TORRE DEL GRECO',
+        province: 'NA',
+        fuel_prices: [{ fuel_type: 'Benzina', price, is_self: true, communicated_at }],
+      })),
+      error: null,
+    })
+
+    const result = await getCityStations('TORRE DEL GRECO', 'NA', new Date('2026-12-29T09:00:00Z'))
+
+    expect(result.stations.map((s) => s.prices[0].outdated)).toEqual([true, undefined, undefined])
+    expect(result.stats.benzinaSelf).toEqual({ min: 1.819, max: 1.829, avg: 1.824, stationCount: 2 })
+  })
+
   it('handles client errors gracefully without throwing', async () => {
     vi.mocked(createSupabaseServerClient).mockImplementation(() => {
       throw new Error('Missing environment variable')

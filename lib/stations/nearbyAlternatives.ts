@@ -4,10 +4,9 @@
 
 import { breakEvenOneWayKm } from '../calculation/breakEvenDistance'
 import type { CityStation } from './getCityStations'
+import { isRecentPrice } from './outdatedPrices'
 
 export const ALTERNATIVES_RADIUS_KM = 15
-/** I gestori comunicano almeno ogni settimana: oltre, il prezzo può essere vecchio. */
-export const MAX_PRICE_AGE_DAYS = 8
 /** Rifornimento e consumo dell'esempio mostrato nelle pagine comune. */
 export const EXAMPLE_REFUEL_EUROS = 50
 export const EXAMPLE_CONSUMPTION_L_PER_100_KM = 6.5
@@ -58,29 +57,28 @@ export interface FuelAlternatives {
   alternatives: NearbyAlternative[]
 }
 
-export function oldestAcceptedPrice(now: Date): string {
-  return new Date(now.getTime() - MAX_PRICE_AGE_DAYS * 86_400_000).toISOString()
-}
-
 /**
- * Il self più economico del comune con prezzo recente e posizione nota. I prezzi
- * sospetti li segna già getCityStations: qui vale la stessa regola del resto della pagina.
+ * Il self più economico del comune con prezzo recente, lo stesso del prezzo minimo
+ * in testa alla pagina. I prezzi sospetti li segna già getCityStations. Se il più
+ * economico non ha una posizione non si parte da un altro: la pagina si contraddirebbe.
  */
 export function findReferenceStation(
   stations: CityStation[],
   fuelType: AlternativeFuel,
   oldestAccepted: string,
 ): ReferenceStation | undefined {
-  let best: ReferenceStation | undefined
+  let best: (Pick<CityStation, 'name' | 'brand' | 'latitude' | 'longitude'> & { price: number }) | undefined
   for (const { name, brand, latitude, longitude, prices } of stations) {
-    if (latitude == null || longitude == null) continue
     for (const p of prices) {
       if (p.fuelType !== fuelType || !p.isSelf || p.suspicious || !(p.price > 0)) continue
-      if (!p.communicatedAt || Date.parse(p.communicatedAt) < Date.parse(oldestAccepted)) continue
-      if (!best || p.price < best.price) best = { name, brand, price: p.price, latitude, longitude }
+      if (!isRecentPrice(p.communicatedAt, oldestAccepted)) continue
+      // A parità di prezzo va bene quello di cui si conosce la posizione.
+      const samePriceButLocated = p.price === best?.price && best.latitude == null && latitude != null
+      if (!best || p.price < best.price || samePriceButLocated) best = { name, brand, price: p.price, latitude, longitude }
     }
   }
-  return best
+  if (best?.latitude == null || best.longitude == null) return undefined
+  return { ...best, latitude: best.latitude, longitude: best.longitude }
 }
 
 export function compareAlternatives(

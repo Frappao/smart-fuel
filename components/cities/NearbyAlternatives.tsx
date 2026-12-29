@@ -5,10 +5,10 @@ import {
   ALTERNATIVES_RADIUS_KM,
   EXAMPLE_CONSUMPTION_L_PER_100_KM,
   EXAMPLE_REFUEL_EUROS,
-  MAX_PRICE_AGE_DAYS,
   type FuelAlternatives,
   type NearbyAlternative,
 } from '../../lib/stations/nearbyAlternatives'
+import { MAX_PRICE_AGE_DAYS } from '../../lib/stations/outdatedPrices'
 
 const FUEL_LABEL = { Benzina: 'Benzina self', Gasolio: 'Gasolio self' } as const
 

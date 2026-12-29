@@ -16,6 +16,7 @@ import { ConvenienceBanner, FuelStatCards } from '../../../components/cities/Fue
 import { PriceDirectoryShell } from '../../../components/cities/PriceDirectoryShell'
 import { getCityPriceHistory } from '../../../lib/stations/getCityPriceHistory'
 import { getNearbyAlternatives } from '../../../lib/stations/getNearbyAlternatives'
+import { MAX_PRICE_AGE_DAYS } from '../../../lib/stations/outdatedPrices'
 
 interface PageProps {
   params: Promise<{ citta: string }>
@@ -28,6 +29,18 @@ export const dynamic = 'force-dynamic'
 
 /** Schede impianto mostrate per esteso; le statistiche usano tutti gli impianti. */
 const MAX_LISTED_STATIONS = 60
+
+/** communicated_at è l'ora italiana salvata come UTC. */
+function outdatedNote(communicatedAt: string | null): string {
+  if (!communicatedAt) return 'Prezzo senza data'
+  const date = new Date(communicatedAt).toLocaleDateString('it-IT', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  return `Prezzo fermo al ${date}`
+}
 
 function cleanSlugOf(citta: string): string {
   let decoded = citta
@@ -110,6 +123,7 @@ export default async function CityFuelPage({ params }: PageProps) {
   })
   const listedStations = sortedStations.slice(0, MAX_LISTED_STATIONS)
   const hasSuspiciousPrices = listedStations.some((s) => s.prices.some((p) => p.suspicious))
+  const hasOutdatedPrices = listedStations.some((s) => s.prices.some((p) => p.outdated))
 
   const stationsJsonLd = {
     '@type': 'ItemList',
@@ -199,6 +213,11 @@ export default async function CityFuelPage({ params }: PageProps) {
                   I prezzi con la nota “da verificare” sono molto più bassi degli altri del comune e potrebbero essere errori di comunicazione: non contano per prezzo minimo, media e risparmio.
                 </p>
               ) : null}
+              {hasOutdatedPrices ? (
+                <p className="mt-1 max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">
+                  Non contano nemmeno i prezzi fermi da più di {MAX_PRICE_AGE_DAYS} giorni, con la data dell&apos;ultima comunicazione: alla pompa potrebbero essere cambiati.
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -246,6 +265,8 @@ export default async function CityFuelPage({ params }: PageProps) {
                               {p.fuelType} {p.isSelf ? '(Self)' : '(Servito)'}:
                               {p.suspicious ? (
                                 <span className="block font-medium text-amber-700 dark:text-amber-400">Prezzo da verificare</span>
+                              ) : p.outdated ? (
+                                <span className="block font-medium text-amber-700 dark:text-amber-400">{outdatedNote(p.communicatedAt)}</span>
                               ) : null}
                             </span>
                             <span className="font-bold tabular-nums text-zinc-900 dark:text-zinc-100">

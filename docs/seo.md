@@ -41,9 +41,12 @@ aggiornalo nella stessa modifica.
   (`lib/calculation/breakEvenDistance.ts`, same net-liters formula, example 50 €
   and 6.5 L/100 km). The straight line is never used as the travel distance:
   it only proves that a station is *not* worth it when it already exceeds the
-  limit. No Mapbox calls. Left out: prices older than 8 days, suspicious ones in
-  town (rule below) and outside prices more than 12% below the starting one. On
-  a database error the section is hidden. The filters run in the database to keep Supabase egress low.
+  limit. No Mapbox calls. The starting station is the one behind the minimum price
+  at the top of the page; if it has no coordinates the fuel is hidden. Left out:
+  prices older than 8 days, suspicious ones in town (rule below), outside prices
+  more than 12% below the starting one, and outside stations that are suspicious
+  in their own town (checked with one more small query only for prices more than
+  4% below the starting one). On a database error the section is hidden. The filters run in the database to keep Supabase egress low.
 - Suspicious prices (`lib/stations/suspiciousPrices.ts`, applied in
   `getCityStations`): on municipality pages a petrol or diesel price more than
   12% below the median self price of the town stays in the station list with the
@@ -54,6 +57,13 @@ aggiornalo nella stessa modifica.
   the province median, because towns with one or two prices cannot be judged
   locally. Not applied to the daily history in `city_fuel_price_daily` or to the
   calculator ranking.
+- Outdated prices (`lib/stations/outdatedPrices.ts`, same places as the
+  suspicious ones): a price not communicated for more than 8 days stays in the
+  station list with the note “Prezzo fermo al …” and is left out of minimum,
+  average and savings, as long as the town (or the province, for its totals) has
+  a recent price for the same fuel and service. Otherwise the old prices are kept.
+- The sitemaps have no `lastmod`: it was the build time, identical on every page.
+  Add it back only with a real per-page date.
 - SEO: metadata, canonical URLs, `app/sitemap.ts` (pages, regions,
   provinces), `app/prezzi-carburanti/sitemap.ts` (municipalities), both listed
   in `app/robots.ts`, `app/opengraph-image.tsx`.

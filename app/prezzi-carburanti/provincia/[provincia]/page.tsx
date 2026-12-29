@@ -7,6 +7,7 @@ import { getProvinceBySlug, getProvincesByRegion } from '../../../../lib/cities/
 import { getMunicipalitiesByProvince, type Municipality } from '../../../../lib/cities/municipalities'
 import type { FuelStatSummary, FuelStats } from '../../../../lib/stations/fuelStats'
 import { getProvinceFuelSummary } from '../../../../lib/stations/getProvinceFuelSummary'
+import { MAX_PRICE_AGE_DAYS } from '../../../../lib/stations/outdatedPrices'
 
 interface PageProps {
   params: Promise<{ provincia: string }>
@@ -185,7 +186,7 @@ export default async function ProvinceFuelPage({ params }: PageProps) {
           </table>
         </div>
         <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-          Prezzi medi al litro. Medie e prezzo minimo non contano i prezzi molto più bassi degli altri della zona, che potrebbero essere errori di comunicazione.
+          Prezzi medi al litro. Medie e prezzo minimo non contano i prezzi molto più bassi degli altri della zona, che potrebbero essere errori di comunicazione, né quelli fermi da più di {MAX_PRICE_AGE_DAYS} giorni quando ce ne sono di più recenti.
         </p>
       </section>
 

@@ -11,6 +11,10 @@ describe('municipality sitemap', () => {
     }
   })
 
+  it('does not pass the build time off as the last change of every page', () => {
+    expect(sitemap().every((entry) => entry.lastModified === undefined)).toBe(true)
+  })
+
   it('keeps every popular city', () => {
     const urls = new Set(sitemap().map((entry) => entry.url))
     for (const city of POPULAR_CITIES) {

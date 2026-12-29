@@ -3,6 +3,7 @@ import 'server-only'
 import type { SupportedFuelType } from '../fuels/supportedFuelTypes'
 import { createSupabaseServerClient } from '../supabase/server'
 import { summarizeFuelPrices, type FuelStats } from './fuelStats'
+import { createOutdatedPriceCheck } from './outdatedPrices'
 import { createSuspiciousPriceCheck } from './suspiciousPrices'
 
 export type { FuelStatSummary } from './fuelStats'
@@ -14,6 +15,8 @@ export interface CityStationPrice {
   communicatedAt: string | null
   /** Troppo basso rispetto al comune: si mostra con una nota ed è escluso da `stats`. */
   suspicious?: true
+  /** Fermo da oltre 8 giorni mentre altri nel comune sono recenti: come sopra. */
+  outdated?: true
 }
 
 export interface CityStation {
@@ -77,7 +80,11 @@ const MAX_CITY_STATIONS = 1000
  * `cityName` è il nome come nei dati MIMIT (confronto senza maiuscole/minuscole),
  * `province` la sigla: con la provincia la query non mescola comuni omonimi.
  */
-export async function getCityStations(cityName: string, province?: string): Promise<CityFuelData> {
+export async function getCityStations(
+  cityName: string,
+  province?: string,
+  now = new Date(),
+): Promise<CityFuelData> {
   const normalizedCity = safeDecode(cityName).replace(/[\[\]]/g, '').trim()
 
   try {
@@ -142,6 +149,14 @@ export async function getCityStations(cityName: string, province?: string): Prom
       }
     }
 
+    const plausible = stations.map((s) => ({ prices: s.prices.filter((p) => !p.suspicious) }))
+    const isOutdated = createOutdatedPriceCheck(plausible, now)
+    for (const { prices } of plausible) {
+      for (const price of prices) {
+        if (isOutdated(price)) price.outdated = true
+      }
+    }
+
     const detectedProvince = stations.find((s) => s.province)?.province ?? null
 
     return {
@@ -149,7 +164,7 @@ export async function getCityStations(cityName: string, province?: string): Prom
       province: detectedProvince,
       stations,
       stats: summarizeFuelPrices(
-        stations.map((station) => ({ prices: station.prices.filter((p) => !p.suspicious) })),
+        plausible.map(({ prices }) => ({ prices: prices.filter((p) => !p.outdated) })),
       ),
     }
   } catch {

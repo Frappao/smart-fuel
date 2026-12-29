@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CityStation } from './getCityStations'
-import { compareAlternatives, findReferenceStation, oldestAcceptedPrice, type CheaperStation } from './nearbyAlternatives'
+import { compareAlternatives, findReferenceStation, type CheaperStation } from './nearbyAlternatives'
+import { oldestAcceptedPrice } from './outdatedPrices'
 
 const NOW = new Date('2026-12-28T12:00:00Z')
 const OLDEST = oldestAcceptedPrice(NOW)
@@ -28,15 +29,20 @@ function cheaper(id: number, price: number, distanceMeters: number, address = `V
 const reference = { name: 'Partenza', brand: null, price: 1.869, latitude: 43.2, longitude: 13.3 }
 
 describe('findReferenceStation', () => {
-  it('takes the cheapest recent self price with a known position', () => {
+  it('takes the cheapest recent self price', () => {
     const stations = [
       cityStation(1, 1.85),
       cityStation(2, 1.83),
       cityStation(3, 1.8, {}, '2026-12-01T08:00:00Z'),
-      cityStation(4, 1.79, { latitude: null }),
+      cityStation(4, 1.83, { latitude: null }),
     ]
     expect(findReferenceStation(stations, 'Benzina', OLDEST)).toMatchObject({ name: 'Stazione 2', price: 1.83 })
     expect(findReferenceStation(stations, 'Gasolio', OLDEST)).toBeUndefined()
+  })
+
+  it('gives up when the cheapest station has no position, instead of calling another one the cheapest', () => {
+    const stations = [cityStation(1, 1.79, { latitude: null }), cityStation(2, 1.83)]
+    expect(findReferenceStation(stations, 'Benzina', OLDEST)).toBeUndefined()
   })
 
   it('ignores a price already marked as suspicious', () => {
