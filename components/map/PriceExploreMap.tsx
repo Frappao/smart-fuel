@@ -45,6 +45,13 @@ const MIN_QUERY_RADIUS_METERS = 1_500
 const STATIONS_PER_REQUEST = 200
 const MAX_CACHED_STATIONS = 800
 const REFRESH_DEBOUNCE_MS = 300
+// Vista senza distributori: quanti cercarne attorno e quanti farne entrare
+// nella mappa allargandola.
+const NEARBY_LOOKUP_LIMIT = 20
+const NEARBY_STATIONS_TO_SHOW = 6
+// Entro questa distanza dalla posizione la vista è ancora quella del
+// centraggio, non una scelta di chi sposta la mappa.
+const LOCATED_TOLERANCE_METERS = 200
 
 // communicated_at contiene l'orario MIMIT (ora italiana) salvato senza fuso:
 // lo formattiamo in UTC per mostrare esattamente l'orario comunicato.
@@ -141,6 +148,84 @@ export function hasValidPrice(station: NearbyStation): station is PricedStation 
     Number.isFinite(station.fuelPrice) &&
     station.fuelPrice > 0
   )
+}
+
+interface MapView {
+  center: MapCoordinates
+  northEast: MapCoordinates
+  width: number
+  height: number
+  zoom: number
+  /** Pixel coperti in basso da un pannello sovrapposto. */
+  bottomInset: number
+}
+
+interface NearbyView {
+  center: MapCoordinates
+  zoom: number
+}
+
+/**
+ * Vista in cui entrano i distributori più vicini (fino a
+ * NEARBY_STATIONS_TO_SHOW), di norma allargando senza spostare il centro. Non
+ * supera mai MAX_VIEW_RADIUS_METERS, dove i prezzi non si caricano più: se lì
+ * non se ne vede ancora nessuno (schermi stretti) il centro va a metà strada
+ * verso il più vicino, così restano visibili entrambi. null se non basta.
+ */
+export function getViewToShowNearby(view: MapView, stations: MapCoordinates[]): NearbyView | null {
+  const { center, northEast, width, height, zoom, bottomInset } = view
+  const viewRadius = distanceMeters(center, northEast)
+  if (width <= 0 || height <= 0 || viewRadius <= 0) return null
+
+  const pixelsPerLongitude = width / 2 / (northEast.longitude - center.longitude)
+  const pixelsPerLatitude = height / 2 / (northEast.latitude - center.latitude)
+  // Margini per il cartellino, l'avviso in alto e i controlli.
+  const usableSide = Math.max(1, width / 2 - 40)
+  const usableTop = Math.max(1, height / 2 - 70)
+  const usableBottom = Math.max(1, height / 2 - bottomInset - 20)
+
+  const factors = stations
+    .map((station) => {
+      const x = Math.abs(station.longitude - center.longitude) * pixelsPerLongitude
+      const y = (station.latitude - center.latitude) * pixelsPerLatitude
+      return Math.max(x / usableSide, y > 0 ? y / usableTop : -y / usableBottom)
+    })
+    .sort((first, second) => first - second)
+
+  const maxFactor = (MAX_VIEW_RADIUS_METERS * 0.98) / viewRadius
+  if (factors.length === 0) return null
+
+  if (factors[0] <= maxFactor) {
+    const wanted = factors[Math.min(NEARBY_STATIONS_TO_SHOW, factors.length) - 1]
+    return { center, zoom: zoom - Math.log2(Math.max(1, Math.min(wanted, maxFactor))) }
+  }
+
+  const nearest = stations.reduce((first, second) =>
+    distanceMeters(center, second) < distanceMeters(center, first) ? second : first,
+  )
+  const halfLongitude = (nearest.longitude - center.longitude) / 2
+  const halfLatitude = (nearest.latitude - center.latitude) / 2
+  const factorFromMidpoint = Math.max(
+    (Math.abs(halfLongitude) * pixelsPerLongitude) / usableSide,
+    (Math.abs(halfLatitude) * pixelsPerLatitude) / Math.min(usableTop, usableBottom),
+  )
+  if (factorFromMidpoint > maxFactor) return null
+
+  return {
+    center: {
+      latitude: center.latitude + halfLatitude,
+      longitude: center.longitude + halfLongitude,
+    },
+    zoom: zoom - Math.log2(Math.max(1, maxFactor)),
+  }
+}
+
+function showNearbyView(map: MapLibreMapLike, view: NearbyView) {
+  map.easeTo({
+    center: [view.center.longitude, view.center.latitude],
+    zoom: view.zoom,
+    duration: 600,
+  })
 }
 
 function shortBrand(station: NearbyStation): string {
@@ -297,6 +382,9 @@ export function PriceExploreMap({
   const fuelSelectionRef = useRef(fuelSelection)
   const selectedIdRef = useRef<number | null>(null)
   const refreshRef = useRef<() => void>(() => {})
+  const bottomInsetRef = useRef(bottomInset)
+  /** Posizione appena centrata: se lì non c'è niente la mappa si allarga da sola. */
+  const locatedRef = useRef<MapCoordinates | null>(null)
 
   const [mapReady, setMapReady] = useState(false)
   const [mapFailed, setMapFailed] = useState(false)
@@ -304,6 +392,11 @@ export function PriceExploreMap({
   const [selectedStation, setSelectedStation] = useState<PricedStation | null>(null)
   const [isLocating, setIsLocating] = useState(false)
   const [locateError, setLocateError] = useState<string | null>(null)
+  const [nearbyView, setNearbyView] = useState<NearbyView | null>(null)
+
+  useEffect(() => {
+    bottomInsetRef.current = bottomInset
+  }, [bottomInset])
 
   const runCollisions = useCallback(() => {
     const selectedId = selectedIdRef.current
@@ -418,34 +511,27 @@ export function PriceExploreMap({
     delete container.dataset.zoomedOut
     const radius = Math.max(MIN_QUERY_RADIUS_METERS, Math.ceil(viewRadius))
 
-    if (isAreaCovered(center, radius, fetchedAreasRef.current)) {
-      syncMarkers(center)
-      setStatus(stationsRef.current.size > 0 ? 'ready' : 'empty')
-      return
-    }
-
     const requestId = ++requestIdRef.current
     const selection = fuelSelectionRef.current
-    setStatus('loading')
+    const stations = stationsRef.current
 
-    try {
+    /** Carica un'area in memoria; false se nel frattempo la vista è cambiata. */
+    const loadArea = async (areaRadius: number, limit: number, spread: boolean) => {
       const response = await fetchNearbyStations(
         {
           latitude: center.latitude,
           longitude: center.longitude,
-          radius,
-          limit: STATIONS_PER_REQUEST,
+          radius: areaRadius,
+          limit,
           fuelType: selection.fuelType,
           isSelf: selection.isSelf,
-          spread: true,
+          ...(spread ? { spread } : {}),
         },
         apiBaseUrl,
       )
-      if (requestId !== requestIdRef.current) return
+      if (requestId !== requestIdRef.current) return false
 
-      fetchedAreasRef.current.push(getFetchedArea(center, radius, response, STATIONS_PER_REQUEST))
-
-      const stations = stationsRef.current
+      fetchedAreasRef.current.push(getFetchedArea(center, areaRadius, response, limit))
       for (const station of response.stations) {
         if (hasValidPrice(station)) stations.set(station.id, station)
       }
@@ -463,16 +549,69 @@ export function PriceExploreMap({
           selectStation(null)
         }
       }
+      return true
+    }
 
+    try {
+      if (!isAreaCovered(center, radius, fetchedAreasRef.current)) {
+        setStatus('loading')
+        if (!(await loadArea(radius, STATIONS_PER_REQUEST, true))) return
+      }
       syncMarkers(center)
+
       const bounds = map.getBounds()
-      const visibleCount = [...stations.values()].filter((station) =>
+      const hasVisibleStation = [...stations.values()].some((station) =>
         bounds.contains([station.longitude, station.latitude]),
-      ).length
-      setStatus(visibleCount > 0 ? 'ready' : 'empty')
+      )
+      if (hasVisibleStation) {
+        locatedRef.current = null
+        setNearbyView(null)
+        setStatus('ready')
+        return
+      }
     } catch {
       if (requestId === requestIdRef.current) setStatus('error')
+      return
     }
+
+    // Vista vuota: il calcolo cerca in un raggio più ampio, quindi un
+    // distributore può essere appena fuori dal bordo. Lo cerchiamo per non far
+    // credere che in zona non ce ne siano.
+    let nextNearbyView: NearbyView | null = null
+    try {
+      if (!isAreaCovered(center, MAX_VIEW_RADIUS_METERS, fetchedAreasRef.current)) {
+        if (!(await loadArea(MAX_VIEW_RADIUS_METERS, NEARBY_LOOKUP_LIMIT, false))) return
+        syncMarkers(center)
+      }
+      nextNearbyView = getViewToShowNearby(
+        {
+          center,
+          northEast: { latitude: northEast.lat, longitude: northEast.lng },
+          width: container.clientWidth,
+          height: container.clientHeight,
+          zoom: map.getZoom(),
+          bottomInset: bottomInsetRef.current,
+        },
+        [...stations.values()],
+      )
+    } catch {
+      // Resta l'avviso che qui non ce ne sono.
+      if (requestId !== requestIdRef.current) return
+    }
+
+    const located = locatedRef.current
+    locatedRef.current = null
+    if (
+      nextNearbyView !== null &&
+      located &&
+      !map.isMoving() &&
+      distanceMeters(center, located) < LOCATED_TOLERANCE_METERS
+    ) {
+      showNearbyView(map, nextNearbyView)
+      return
+    }
+    setNearbyView(nextNearbyView)
+    setStatus('empty')
   }, [apiBaseUrl, selectStation, syncMarkers])
 
   useEffect(() => {
@@ -487,6 +626,7 @@ export function PriceExploreMap({
     const maplibregl = maplibreRef.current
     if (!map || !maplibregl) return
 
+    locatedRef.current = position
     const lngLat: [number, number] = [position.longitude, position.latitude]
     if (originMarkerRef.current) {
       originMarkerRef.current.setLngLat(lngLat)
@@ -664,6 +804,17 @@ export function PriceExploreMap({
       {statusMessage ? (
         <div className="price-map__status-row">
           <StatusPill tone={statusTone}>{statusMessage}</StatusPill>
+          {status === 'empty' && nearbyView !== null && !locateError ? (
+            <button
+              type="button"
+              className="price-map__nearby"
+              onClick={() => {
+                if (mapRef.current) showNearbyView(mapRef.current, nearbyView)
+              }}
+            >
+              Mostra i più vicini
+            </button>
+          ) : null}
         </div>
       ) : null}
 

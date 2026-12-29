@@ -18,7 +18,13 @@ aggiornalo nella stessa modifica.
   map moves, with `spread=true`: up to 200 stations spread over the whole
   visible area (`lib/stations/spreadStations.ts`) plus `complete` and
   `coveredRadiusMeters`; zooming in requests a denser sample. Old servers
-  without `spread` still work (nearest stations). It never highlights the cheapest
+  without `spread` still work (nearest stations). When no station is in view
+  the map looks up the nearest ones within 20 km (`limit=20`, no `spread`):
+  right after centering on the user's position it zooms out by itself until up
+  to 6 of them fit, otherwise it offers “Mostra i più vicini”
+  (`getViewToShowNearby`; on narrow screens it also moves halfway to the
+  nearest one), so it never suggests an area is empty when the
+  calculator (15 km) finds a station just outside the edge. It never highlights the cheapest
   station. On the website the map asks for the location as soon as it opens
   (unless the permission is already denied) and centers on it; the Android
   app only centers when the permission is already granted
