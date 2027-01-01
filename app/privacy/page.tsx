@@ -68,8 +68,11 @@ export default function PrivacyPage() {
           </ul>
 
           <p>
-            Nella ricerca vicino alla posizione, importo e consumo vengono
-            elaborati dal client. Nel calcolo lungo un percorso vengono inviati
+            Nella ricerca vicino alla posizione, importo, consumo, carburante e
+            modalità Self o Servito vengono inviati all&apos;API di Rifornio insieme
+            alle coordinate, per scegliere i distributori da confrontare; la
+            classifica finale viene calcolata nel browser o nell&apos;app. Nel
+            calcolo lungo un percorso questi dati vengono inviati
             all&apos;API di Rifornio insieme alle coordinate selezionate, perché il
             ranking della deviazione viene eseguito sul server. Anche nella
             ricerca elettrica i valori del form vengono inviati all&apos;API di
@@ -98,8 +101,9 @@ export default function PrivacyPage() {
             Se hai già concesso il permesso, la mappa dei prezzi si centra
             sulla tua posizione quando la apri, senza una nuova richiesta. Per
             mostrare i prezzi, il centro dell&apos;area che
-            stai guardando sulla mappa viene inviato all&apos;API di Rifornio,
-            come avviene per la ricerca dei distributori vicini.
+            stai guardando sulla mappa viene inviato all&apos;API di Rifornio
+            con carburante e servizio scelti, come avviene per la ricerca dei
+            distributori vicini.
           </p>
 
           <p>
@@ -230,7 +234,9 @@ export default function PrivacyPage() {
 
           <p>
             La ricerca dei distributori vicini include tecnicamente latitude e
-            longitude nell&apos;URL della relativa API. Le ricerche di indirizzi e
+            longitude, carburante, modalità Self o Servito, importo e consumo
+            nell&apos;URL della relativa API. Anche la ricerca delle colonnine
+            include nell&apos;URL le coordinate e i valori del form. Le ricerche di indirizzi e
             i calcoli lungo un percorso utilizzano invece richieste POST. Il
             repository non contiene log applicativi permanenti di queste
             richieste, ma non descrive le eventuali registrazioni operate

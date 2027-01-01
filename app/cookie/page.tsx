@@ -207,9 +207,10 @@ export default function CookiePage() {
             Rifornio salva nel localStorage, con la chiave{" "}
             <code>rifornio_refuel_preferences_v1</code>, gli ultimi valori usati
             nel calcolo: carburante, unità e valore del consumo medio, self o
-            servito e importo del rifornimento. Questi valori restano solo sul
-            dispositivo, non vengono inviati ai server di Rifornio e non
-            includono la posizione.
+            servito e importo del rifornimento. Restano sul dispositivo (vengono
+            inviati ai server di Rifornio solo come parametri quando avvii una
+            ricerca; carburante e servizio anche per mostrare i prezzi sulla
+            mappa) e non includono la posizione.
           </p>
 
           <p>
